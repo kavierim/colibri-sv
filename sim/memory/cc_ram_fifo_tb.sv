@@ -155,6 +155,13 @@ module cc_ram_fifo_tb;
         @(negedge wrclk);
         wrreq = 1'b0;
         fill_done = 1'b1;
+        // Deterministic simultaneous read/write overlap window so bin3 is always hit.
+        for (int n = 0; n < 24; n++) begin
+          @(negedge wrclk);
+          wrreq = 1'b1;
+          data  = g_INPUT_WIDTH'($urandom);
+          @(posedge wrclk);
+        end
         for (int n = 0; n < 40; n++) begin
           @(negedge wrclk);
           wrreq = 1'($urandom_range(0, 1));
@@ -179,6 +186,12 @@ module cc_ram_fifo_tb;
         @(negedge reset);
         wait (fill_done);
         repeat (4) @(posedge rdclk);
+        // Drain concurrently with writer's overlap window to guarantee bin3.
+        for (int n = 0; n < 16; n++) begin
+          @(negedge rdclk);
+          rdreq = 1'b1;
+          @(posedge rdclk);
+        end
         for (int n = 0; n < 80; n++) begin
           @(negedge rdclk);
           rdreq = 1'($urandom_range(0, 1));

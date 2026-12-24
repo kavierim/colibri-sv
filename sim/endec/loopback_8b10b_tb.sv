@@ -129,7 +129,11 @@ module loopback_8b10b_tb;
     end
     if (nopen == 0)
       $fatal(1, "draw_illegal_bin called with full coverage");
-    return open_i[$urandom_range(0, nopen - 1)];
+    begin
+      int idx;
+      idx = $urandom_range(0, nopen - 1);
+      return open_i[idx];
+    end
   endfunction
 
   task automatic note_legal(input logic [8:0] sym);

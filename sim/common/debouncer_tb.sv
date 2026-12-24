@@ -18,19 +18,16 @@ module debouncer_tb;
   logic [3:0] data_i;
   logic [3:0] data_o;
 
-  // verilator lint_off REALCVT
   debouncer #(
     .g_WIDTH(4),
     .g_RESET_VAL(4'b0000),
-    .g_DEBOUNCE_TIME(100ns),
-    .g_CLOCK_PERIOD(10ns)
+    .g_DEBOUNCE_RATIO(10)
   ) dut (
     .clk_i(clk_i),
     .reset_i(reset_i),
     .data_i(data_i),
     .data_o(data_o)
   );
-  // verilator lint_on REALCVT
 
   initial begin
     clk_i = 1'b0;
