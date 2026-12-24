@@ -122,21 +122,22 @@ This is a smoke check, not a Liberty- or SRAM-mapped signoff. Accepted exception
 
 ## Benchmarks (Lattice ECP5 PPA)
 
-Timing-driven synthesis and place-and-route via Yosys 0.69 (`read_slang` + `synth_ecp5`) and `nextpnr-ecp5` targeting **`LFE5U-85F-6BG756C`** (`--freq 100`). Reproduce with `python3 tools/ppa_report.py` (see [`docs/playbooks/ppa.md`](docs/playbooks/ppa.md)).
+Out-of-context (OOC) synthesis and timing-driven place-and-route via Yosys 0.69 (`read_slang` + `synth_ecp5`) and `nextpnr-ecp5` targeting **`LFE5U-85F-6BG756C`** (`--freq 100`). Each DUT is wrapped in registered input/output shift/capture flip-flops (`in_sr -> DUT -> out_q -> ^obs_o`) so `Core Fmax` reflects routed FF-to-FF paths rather than unconstrained package-spanning I/O routing. Reproduce with `python3 tools/ppa_report.py` (see [`docs/playbooks/ppa.md`](docs/playbooks/ppa.md)).
 
-| Module | Config | LUT4 | FF | EBR (DP16KD) | Fmax (MHz) |
+| Module | Config | LUT4 | FF | EBR (DP16KD) | Core Fmax (MHz) |
 | --- | --- | ---: | ---: | ---: | ---: |
-| `pulse_stretcher` | g_LENGTH=2 | 1 | 2 | 0 | 760.5 |
-| `arbiter` | g_NUM_INPUTS=4 | 31 | 8 | 0 | 232.4 |
-| `crc` | defaults | 884 | 156 | 0 | 80.8 |
-| `fifo` | g_NUM_WORDS=4, 8b | 237 | 104 | 0 | 136.3 |
-| `cc_fifo` | defaults | 94 | 90 | 0 | 113.4 |
-| `packetizer` | defaults | 123 | 85 | 0 | 102.4 |
-| `interleaver` | 3x32b | 313 | 156 | 0 | 76.9 |
-| `deinterleaver` | 3x32b | 76 | 40 | 0 | 85.3 |
-| `packet_demux` | defaults | 137 | 49 | 0 | 87.1 |
+| `pulse_stretcher` | g_LENGTH=2 | 1 | 2 | 0 | 629.3 |
+| `arbiter` | g_NUM_INPUTS=4 | 31 | 8 | 0 | 207.9 |
+| `crc` | defaults | 884 | 156 | 0 | 93.3 |
+| `fifo` | g_NUM_WORDS=4, 8b | 237 | 104 | 0 | 145.6 |
+| `cc_fifo` | defaults | 94 | 90 | 0 | 106.6 |
+| `packetizer` | defaults | 123 | 85 | 0 | 99.9 |
+| `interleaver` | 3x32b, REG=0 | 313 | 156 | 0 | 109.0 |
+| `interleaver` | 3x32b, REG=1 | 600 | 270 | 0 | 107.2 |
+| `deinterleaver` | 3x32b | 76 | 40 | 0 | 232.6 |
+| `packet_demux` | defaults | 137 | 49 | 0 | 190.9 |
 
-*`LUT4` counts Yosys `LUT4` cells (carry `CCU2C` cells excluded); `Fmax` is the minimum routed clock frequency reported by `nextpnr-ecp5`. Shallow default FIFOs map to registers rather than DP16KD EBR.*
+*`LUT4` / `FF` / `EBR` are pure DUT counts before wrapping (`LUT4` excludes carry `CCU2C` cells). `Core Fmax` is the minimum routed clock frequency reported by `nextpnr-ecp5` (the `629.3 MHz` ceiling on `pulse_stretcher` is the ECP5 wrapper shift-register FF-to-FF limit). Shallow default FIFOs map to flip-flops rather than DP16KD EBR.*
 
 ## Formal verification (SymbiYosys)
 

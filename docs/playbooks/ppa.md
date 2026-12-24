@@ -1,6 +1,8 @@
-# Lattice ECP5 PPA benchmarks
+# Lattice ECP5 PPA benchmarks (OOC registered)
 
-Timing-driven synthesis and place-and-route numbers for representative `colibri-sv` modules using Yosys 0.69 (`read_slang` + `synth_ecp5`) and `nextpnr-ecp5` targeting **`LFE5U-85F-6BG756C`** (`--freq 100`).
+Out-of-context (OOC) synthesis and timing-driven place-and-route numbers for representative `colibri-sv` modules using Yosys 0.69 (`read_slang` + `synth_ecp5`) and `nextpnr-ecp5` targeting **`LFE5U-85F-6BG756C`** (`--freq 100`).
+
+Each DUT is synthesized alone first to record pure `LUT4` / `FF` / `EBR` counts, then wrapped against a blackbox stub in registered input shift-register / output capture flip-flops (`in_sr -> DUT -> out_q -> ^obs_o`) and merged in JSON before flattening and running `nextpnr-ecp5`. This avoids artificial chip-spanning I/O-pin routing so `Core Fmax` measures routed FF-to-FF paths.
 
 ## Reproduce
 
@@ -15,16 +17,17 @@ Pass `--no-pnr` for synthesis-only counts or `--freq <MHz>` to change the target
 
 ## Results (`LFE5U-85F-6BG756C`)
 
-| Module | Config | LUT4 | FF | EBR (DP16KD) | Fmax (MHz) |
-| --- | --- | ---: | ---: | ---: | ---: |
-| `pulse_stretcher` | g_LENGTH=2 | 1 | 2 | 0 | 760.5 |
-| `arbiter` | g_NUM_INPUTS=4 | 31 | 8 | 0 | 232.4 |
-| `crc` | defaults | 884 | 156 | 0 | 80.8 |
-| `fifo` | g_NUM_WORDS=4, 8b | 237 | 104 | 0 | 136.3 |
-| `cc_fifo` | defaults | 94 | 90 | 0 | 113.4 |
-| `packetizer` | defaults | 123 | 85 | 0 | 102.4 |
-| `interleaver` | 3x32b | 313 | 156 | 0 | 76.9 |
-| `deinterleaver` | 3x32b | 76 | 40 | 0 | 85.3 |
-| `packet_demux` | defaults | 137 | 49 | 0 | 87.1 |
+| Module | Config | LUT4 | FF | EBR (DP16KD) | Core Fmax (MHz) | Unconstrained I/O Fmax |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `pulse_stretcher` | g_LENGTH=2 | 1 | 2 | 0 | 629.3 | 760.5 |
+| `arbiter` | g_NUM_INPUTS=4 | 31 | 8 | 0 | 207.9 | 232.4 |
+| `crc` | defaults | 884 | 156 | 0 | 93.3 | 80.8 |
+| `fifo` | g_NUM_WORDS=4, 8b | 237 | 104 | 0 | 145.6 | 136.3 |
+| `cc_fifo` | defaults | 94 | 90 | 0 | 106.6 | 113.4 |
+| `packetizer` | defaults | 123 | 85 | 0 | 99.9 | 102.4 |
+| `interleaver` | 3x32b, REG=0 | 313 | 156 | 0 | 109.0 | 76.9 |
+| `interleaver` | 3x32b, REG=1 | 600 | 270 | 0 | 107.2 | — |
+| `deinterleaver` | 3x32b | 76 | 40 | 0 | 232.6 | 85.3 |
+| `packet_demux` | defaults | 137 | 49 | 0 | 190.9 | 87.1 |
 
-`LUT4` counts Yosys `LUT4` cells (carry `CCU2C` cells excluded); `Fmax` is the minimum routed clock frequency reported by `nextpnr-ecp5`. Shallow default FIFOs map to flip-flops rather than DP16KD EBR.
+`LUT4` counts Yosys `LUT4` cells (carry `CCU2C` cells excluded); `Core Fmax` is the minimum routed clock frequency reported by `nextpnr-ecp5`. The `629.3 MHz` ceiling on `pulse_stretcher` is the ECP5 wrapper shift-register FF-to-FF limit. Shallow default FIFOs map to flip-flops rather than DP16KD EBR.
