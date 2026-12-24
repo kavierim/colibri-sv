@@ -19,10 +19,10 @@ Use it when you need Avalon-ST or AXI-Stream–oriented RTL (FIFOs, CRC, width c
 
 ## Key features
 
-- SystemVerilog RTL under `src/`, organized by domain (common, memory, packet, interfaces, comms, and others)
+- SystemVerilog RTL under `src/` (111 files in `colibri.f`), organized by domain (common, memory, packet, interfaces, comms, and others)
 - Avalon-ST and AXI-Stream subset adapters and packet/stream building blocks
-- Self-checking Verilator 5 regression: `./verilator/run_all.sh`
-- ASIC synthesis smoke via Yosys (`read_slang` + generic `synth`): `tools/synth_asic.py`
+- Self-checking Verilator 5 regression (99 testbenches): `./verilator/run_all.sh`
+- ASIC synthesis smoke via Yosys (`read_slang` + generic `synth`, 99 modules): `tools/synth_asic.py`
 - Integration manifests: [`colibri.f`](colibri.f), [Bender](https://github.com/pulp-platform/bender) [`Bender.yml`](Bender.yml), FuseSoC [`colibri.core`](colibri.core)
 - Behavioral Python models under `model/` (`uv run pytest`)
 - SysML v2 structural model under `sysml/`; module docs under [`docs/`](docs/index.md)
@@ -87,7 +87,7 @@ This is a smoke check, not a Liberty- or SRAM-mapped signoff. Accepted exception
 
 - [`colibri.f`](colibri.f) — full `src/` compile order and `+incdir+src`
 - Domain file lists under `verilator/files/` (see [getting started](docs/playbooks/getting-started.md))
-- Bender package `colibri-sv` or FuseSoC core `kavierim:colibri:sv:0.1.0`
+- Bender package `colibri-sv` (`0.2.0`) or FuseSoC core `kavierim:colibri:sv:0.2.0`
 
 Import packages as needed:
 

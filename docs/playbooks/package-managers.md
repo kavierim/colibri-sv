@@ -19,7 +19,7 @@ Integrate the full RTL library into FPGA, ASIC, or Verilator flows without hand-
 | --- | --- |
 | [`colibri.f`](../../colibri.f) | Complete `src/` file list in dependency order plus `+incdir+src` |
 | [`Bender.yml`](../../Bender.yml) | [Bender](https://github.com/pulp-platform/bender) package `colibri-sv` |
-| [`colibri.core`](../../colibri.core) | FuseSoC CAPI=2 core `kavierim:colibri:sv:0.1.0` |
+| [`colibri.core`](../../colibri.core) | FuseSoC CAPI=2 core `kavierim:colibri:sv:0.2.0` |
 
 Compile order matches the existing Verilator domain lists under `verilator/files/*.f` (packages and `colibri_*` names per [`CONVENTIONS.md`](../../CONVENTIONS.md)).
 
@@ -44,7 +44,7 @@ Register the repository, then depend on the core from a fileset:
 filesets:
   rtl:
     depend:
-      - kavierim:colibri:sv:0.1.0
+      - kavierim:colibri:sv:0.2.0
 ```
 
 - **`default` target** — RTL fileset only (integration builds).
@@ -53,7 +53,7 @@ filesets:
 Example:
 
 ```sh
-fusesoc run --target=sim kavierim:colibri:sv:0.1.0 --top_module=counter_tb
+fusesoc run --target=sim kavierim:colibri:sv:0.2.0 --top_module=counter_tb
 ```
 
 # Simulator file list (`colibri.f`)
