@@ -17,6 +17,25 @@ CERN colibri is a VHDL component library aimed at FPGA and ASIC designs. This re
 
 Use it when you need Avalon-ST or AXI-Stream–oriented RTL (FIFOs, CRC, width converters, header/packet helpers, Wishbone bridges, and related blocks) under CERN-OHL-W, with self-checking testbenches and optional Python behavioral models.
 
+```mermaid
+flowchart LR
+  subgraph Datapath["Packet / Stream Building Blocks (src/)"]
+    IN["Avalon-ST / AXI-Stream"] --> CONV["avst_to_axis / axis_to_avst"]
+    IN --> INT["interleaver / arbiter"]
+    INT --> PROC["crc / header_add / packetizer"]
+    PROC --> MEM["fifo / cc_fifo / muxed_ram_fifo / packet_cc_ram_fifo"]
+    MEM --> OUT["packet_demux / deinterleaver"]
+    MEM --> SER["aurora_tx / aurora_rx / aurora_opt_rx"]
+  end
+  subgraph Checks["Verification & Packaging"]
+    V["Verilator 5 (99 TBs + SVA)"]
+    Y["Yosys read_slang (99 modules)"]
+    M["Python model/ (pytest)"]
+    P["colibri.f / Bender.yml / colibri.core"]
+  end
+  Datapath --> Checks
+```
+
 ## Key features
 
 - SystemVerilog RTL under `src/` (111 files in `colibri.f`), organized by domain (common, memory, packet, interfaces, comms, and others)
@@ -46,14 +65,33 @@ Naming and VHDL→SV rules: [`CONVENTIONS.md`](CONVENTIONS.md). Packaging detail
 
 ### Verilator simulation
 
-Requires Verilator 5 (`--timing` and `--assert`). From this directory:
+Requires Verilator 5 (`--timing` and `--assert`).
+
+Try a single block in seconds (`pulse_stretcher` + bound SVA checker):
+
+```sh
+verilator --timing --binary --assert -Wno-DECLFILENAME -Wno-MULTITOP \
+  --top pulse_stretcher_tb -Mdir obj_dir/pulse_stretcher_tb \
+  -f verilator/colibri.f -f verilator/files/common.f \
+  sim/common/pulse_stretcher_tb.sv fv/common/pulse_stretcher_sva.sv
+./obj_dir/pulse_stretcher_tb/Vpulse_stretcher_tb
+```
+
+Expected output:
+
+```text
+PASS pulse_stretcher_tb
+- sim/common/pulse_stretcher_tb.sv:111: Verilog $finish
+```
+
+Run the full regression across all 99 `sim/**/*_tb.sv` testbenches from the repository root:
 
 ```sh
 sudo apt install verilator
 ./verilator/run_all.sh
 ```
 
-The script builds every `sim/**/*_tb.sv` and exits 0 only when every test passes. GitHub Actions (`verilator.yml`) runs the same script.
+The script exits 0 only when every test passes. GitHub Actions (`verilator.yml`) runs the same script.
 
 ### Behavioral models (Python / uv)
 
