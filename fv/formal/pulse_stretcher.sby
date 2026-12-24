@@ -1,0 +1,21 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 12
+cover: mode cover
+cover: depth 16
+
+[engines]
+smtbmc yices
+
+[script]
+read_slang --top pulse_stretcher_formal utils.sv pulse_stretcher.sv pulse_stretcher_formal.sv
+prep -top pulse_stretcher_formal
+
+[files]
+../../src/common/utils.sv
+../../src/common/pulse_stretcher.sv
+pulse_stretcher_formal.sv

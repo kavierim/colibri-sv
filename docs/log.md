@@ -2,6 +2,8 @@
 
 ## 2026-12-24
 
+- Added SymbiYosys (`sby` + `smtbmc yices`) formal proofs (`fv/formal/{pulse_stretcher,edge_detect,arbiter,fifo}.sby`, **4/4 PASS** k-induction `prove` + `cover`), runner `tools/run_formal.sh`, CI `.github/workflows/formal.yml`, and playbook [formal](playbooks/formal.md).
+- Added Lattice ECP5 PPA benchmark `tools/ppa_report.py` (`LFE5U-85F-6BG756C`, Yosys 0.69 `synth_ecp5` + `nextpnr-ecp5`, **9/9** routed Fmax), playbook [ppa](playbooks/ppa.md), and README PPA/formal tables + badge.
 - Synced `colibri_sv` with upstream `colibri` commit `9bbe4538f2e6562212690cea3fa73ddb61c6adaa` (Release `2026.10` + `pulse_stretcher` + FV updates).
 - Added 9 new RTL modules (`pulse_stretcher`, `synchro_stream`, `packetizer`, `ram_fifo_ctrl`, `fifo_pump`, `muxed_ram_fifo`, `packet_demux`, `aurora_opt_rx`, `channel_bond_opt`), matching `sysml/parts/`, module doc pages, domain index entries, self-checking TBs, and `fv/common/pulse_stretcher_sva.sv`.
 - Updated 15 existing RTL modules (`debouncer`, `stream_buffer`, `synchro_reset`, `utils`, `crc`, `fifo`, `frequency_counter`, `mmap_fifo_tx`, `stream_to_wbm`, `avst_ram_read`, `interleaver`, `deinterleaver`, `cc_ram_fifo`, `packet_cc_fifo`, `packet_cc_ram_fifo`, `packet_fifo`, `cc_gearbox_up`, `aurora_rx`) and regenerated `colibri.f`, `Bender.yml`, `colibri.core`.

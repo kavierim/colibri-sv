@@ -1,0 +1,27 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 12
+cover: mode cover
+cover: depth 16
+
+[engines]
+smtbmc yices
+
+[script]
+read_slang --single-unit --top fifo_formal utils.sv encoders.sv types.sv mem_pkg.sv simple_dpram_xilinx.sv simple_dpram_altera.sv simple_dpram.sv fifo.sv fifo_formal.sv
+prep -top fifo_formal
+
+[files]
+../../src/common/utils.sv
+../../src/common/encoders.sv
+../../src/common/types.sv
+../../src/memory/mem_pkg.sv
+../../src/memory/optimized/simple_dpram_xilinx.sv
+../../src/memory/optimized/simple_dpram_altera.sv
+../../src/memory/simple_dpram.sv
+../../src/memory/fifo.sv
+fifo_formal.sv

@@ -8,6 +8,7 @@ Ancillary repository file (not Covered Source). RTL is under CERN-OHL-W; see NOT
 
 [![Verilator](https://github.com/kavierim/colibri-sv/actions/workflows/verilator.yml/badge.svg)](https://github.com/kavierim/colibri-sv/actions/workflows/verilator.yml)
 [![ASIC synth](https://github.com/kavierim/colibri-sv/actions/workflows/asic-synth.yml/badge.svg)](https://github.com/kavierim/colibri-sv/actions/workflows/asic-synth.yml)
+[![Formal (SBY)](https://github.com/kavierim/colibri-sv/actions/workflows/formal.yml/badge.svg)](https://github.com/kavierim/colibri-sv/actions/workflows/formal.yml)
 
 **colibri-sv** is an unofficial SystemVerilog RTL port of the CERN [colibri](https://gitlab.com/colibri-cern/colibri) VHDL library. It provides reusable packet and stream blocks (Avalon-ST, AXI-Stream subset), memories, bus adapters, and related IP for Verilator simulation and an ASIC synthesis smoke check with Yosys. CERN has not endorsed this port. Sources are pinned to upstream commit [`9bbe453`](https://gitlab.com/colibri-cern/colibri/-/commit/9bbe4538f2e6562212690cea3fa73ddb61c6adaa).
 
@@ -119,6 +120,42 @@ This is a smoke check, not a Liberty- or SRAM-mapped signoff. Accepted exception
 - Memories may map to flip-flops rather than RAM macros.
 - Files with no module (for example `src/fileio/binaryio.sv`) are not synthesised as tops.
 
+## Benchmarks (Lattice ECP5 PPA)
+
+Timing-driven synthesis and place-and-route via Yosys 0.69 (`read_slang` + `synth_ecp5`) and `nextpnr-ecp5` targeting **`LFE5U-85F-6BG756C`** (`--freq 100`). Reproduce with `python3 tools/ppa_report.py` (see [`docs/playbooks/ppa.md`](docs/playbooks/ppa.md)).
+
+| Module | Config | LUT4 | FF | EBR (DP16KD) | Fmax (MHz) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `pulse_stretcher` | g_LENGTH=2 | 1 | 2 | 0 | 760.5 |
+| `arbiter` | g_NUM_INPUTS=4 | 31 | 8 | 0 | 232.4 |
+| `crc` | defaults | 884 | 156 | 0 | 80.8 |
+| `fifo` | g_NUM_WORDS=4, 8b | 237 | 104 | 0 | 136.3 |
+| `cc_fifo` | defaults | 94 | 90 | 0 | 113.4 |
+| `packetizer` | defaults | 123 | 85 | 0 | 102.4 |
+| `interleaver` | 3x32b | 313 | 156 | 0 | 76.9 |
+| `deinterleaver` | 3x32b | 76 | 40 | 0 | 85.3 |
+| `packet_demux` | defaults | 137 | 49 | 0 | 87.1 |
+
+*`LUT4` counts Yosys `LUT4` cells (carry `CCU2C` cells excluded); `Fmax` is the minimum routed clock frequency reported by `nextpnr-ecp5`. Shallow default FIFOs map to registers rather than DP16KD EBR.*
+
+## Formal verification (SymbiYosys)
+
+Run unbounded **k-induction (`prove`)** and **reachability (`cover`)** proofs with SymbiYosys (`sby` + `smtbmc yices`, `read_slang` frontend):
+
+```sh
+source /path/to/oss-cad-suite/environment
+bash tools/run_formal.sh
+```
+
+| Proof | Key properties proved (`prove` + `cover`) | Status |
+| --- | --- | --- |
+| `fv/formal/pulse_stretcher.sby` | Reset clears output; pulse stretches for exactly `g_LENGTH` cycles; retrigger & idle | PASS |
+| `fv/formal/edge_detect.sby` | Rising edge pulses; falling edge & stable input stay low | PASS |
+| `fv/formal/arbiter.sby` | One-hot priority invariant; `$onehot0` mutual exclusion; hold & handover on drop | PASS |
+| `fv/formal/fifo.sby` | Bounded pointers/occupancy; exact empty/full flags; +1/-1/0 `usedw_o` transitions | PASS |
+
+CI runs the same script in [`.github/workflows/formal.yml`](.github/workflows/formal.yml). Details: [`docs/playbooks/formal.md`](docs/playbooks/formal.md).
+
 ## Usage / example
 
 **Pull RTL into a Verilator project** using one of:
@@ -175,6 +212,8 @@ Canonical module and package documentation is under [`docs/`](docs/index.md). Co
 | `tools/gen_packaging.py` | Regenerates those manifests from `verilator/files/` |
 | `tools/check_sysml_ssot.py` | SysML / RTL / docs agreement check |
 | `tools/synth_asic.py` | Yosys ASIC smoke |
+| `tools/ppa_report.py` | Lattice ECP5 LUT4 / FF / EBR / Fmax benchmark |
+| `tools/run_formal.sh` | SymbiYosys (`sby`) formal proofs (`fv/formal/*.sby`) |
 | `verilator/run_all.sh` | Full regression |
 
 ## CERN upstream (colibri)
