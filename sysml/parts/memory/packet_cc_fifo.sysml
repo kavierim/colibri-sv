@@ -19,6 +19,7 @@ package Colibri_Memory_packet_cc_fifo {
         attribute g_NUM_PACKETS : Integer = 4;
         attribute g_USEDP_BITS : String = "colibri_utils::log2ceil(g_NUM_PACKETS)";
         attribute g_ENABLE_SIZE_COUNT : Boolean = true;
+        attribute g_USE_DUAL_CLOCKS : Boolean = true;
         attribute g_PKT_SIZE_BITS : String = "colibri_utils::log2ceil(g_MAX_PACKET_BYTES) + 1";
         attribute g_DATA_WIDTH : Integer = 8;
 
@@ -26,9 +27,9 @@ package Colibri_Memory_packet_cc_fifo {
         in item reset_i;
         in item rdclk_i;
         out item wrusedp_o;
-        attribute wrusedp_o_sv : String = "logic [colibri_utils::downto_width(colibri_utils::log2ceil(g_USEDP_BITS))-1:0] wrusedp_o";
+        attribute wrusedp_o_sv : String = "logic [colibri_utils::downto_width(g_USEDP_BITS)-1:0] wrusedp_o";
         out item rdusedp_o;
-        attribute rdusedp_o_sv : String = "logic [colibri_utils::downto_width(colibri_utils::log2ceil(g_USEDP_BITS))-1:0] rdusedp_o";
+        attribute rdusedp_o_sv : String = "logic [colibri_utils::downto_width(g_USEDP_BITS)-1:0] rdusedp_o";
         out item wrempty_o;
         out item wrfull_o;
         out item rdempty_o;

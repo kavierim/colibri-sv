@@ -8,6 +8,36 @@ Ancillary repository file (not Covered Source). RTL is under CERN-OHL-W; see NOT
 
 Release notes for [colibri-sv](https://github.com/kavierim/colibri-sv). Version numbers track this port, not the upstream CERN colibri VHDL library.
 
+## [0.2.0] - 2026-12-24
+
+Sync with upstream CERN colibri commit [`9bbe453`](https://gitlab.com/colibri-cern/colibri/-/commit/9bbe4538f2e6562212690cea3fa73ddb61c6adaa) (Release `2026.10` plus `pulse_stretcher` and FV updates).
+
+### Added
+
+- `common`: `pulse_stretcher` (with TB and SVA), `synchro_stream` (with TB).
+- `comms`: `packetizer` (with TB; `g_header_detect_func` mapped to `snk_header_match_i`).
+- `memory`: `ram_fifo_ctrl`, `fifo_pump` (with TB), `muxed_ram_fifo` (with TB; packed vector ports).
+- `packet`: `packet_demux` (with TB; `g_select_function` mapped to `pipe_hdr_o`/`sel_i`).
+- `proto/aurora_64b66b/optimized`: `aurora_opt_rx`, `channel_bond_opt`.
+- `colibri_utils`: `advance(int, int)` and `uval#(W)::advance`.
+
+### Changed
+
+- `debouncer`: added `g_WIDTH`, `g_DEBOUNCE_RATIO`, and zero-modulo elaboration check.
+- `stream_buffer`: clear `reg_valid` and `skid_valid` on synchronous reset in pipeline mode.
+- `synchro_reset`: removed power-up initialization of `sync_chain`.
+- `crc`: restart packet CRC calculation from `g_INIT_VAL` whenever `snk_sop` is asserted.
+- `fifo`: FWFT prefetches only when `!int_empty && !v_valid`.
+- `frequency_counter`: count capture edge (`freq_data + 1`).
+- `mmap_fifo_tx`: removed unused `S_ERROR` FSM state.
+- `avst_ram_read`: added optional sideband interface (`g_SB_WIDTH`, `sideband_i`, `src_side_o`) and reversed `avst_pipe` indexing to align with `sb_pipe`.
+- `interleaver` / `deinterleaver`: added `g_REGISTER_DATAPATH`, defaulted `interleaver.g_INTERLEAVE_WORDS` to `0`, removed combinational ready path on `interleaver` using flat-vector `stream_buffer` (Verilator 5.020 safe), and dropped `a_only_one_src_active` from `interleaver_sva.sv`.
+- `cc_ram_fifo`: refactored onto `ram_fifo_ctrl` + `simple_dpram`.
+- `packet_cc_fifo`: added `g_USE_DUAL_CLOCKS`, fixed `wrusedp_o`/`rdusedp_o` widths, latched `src_size_o` per packet, and gated SOP reads on `!size_empty`.
+- `packet_cc_ram_fifo`: added `free_fifo`, fixed alignment helpers (`eop_snk_addr`, `eop_snk_pad`, `start_src_addr`), widened `src_size_o` to `log2ceil(g_MAX_PACKET_BYTES * g_NUM_PACKETS + 1)`, and fixed exact-RAM-size / single-beat / `src_reset` edge cases.
+- `packet_fifo`: thin wrapper around `packet_cc_fifo` (`g_USE_DUAL_CLOCKS = 0`).
+- `cc_gearbox_up` / `aurora_rx`: added `g_ELASTIC_FIFO` (`cc_fifo` vs `synchro_stream`) and exposed `g_SH_INVALID_CNT_MAX` on `aurora_rx`.
+
 ## [0.1.0] - 2026-09-27
 
 First public release: unofficial SystemVerilog translation of CERN colibri, aimed at Verilator 5 and other free EDA flows.

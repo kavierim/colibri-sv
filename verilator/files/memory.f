@@ -16,7 +16,10 @@ src/memory/ram.sv
 src/memory/rom.sv
 src/memory/fifo.sv
 src/memory/cc_fifo.sv
+src/memory/ram_fifo_ctrl.sv
 src/memory/cc_ram_fifo.sv
+src/memory/fifo_pump.sv
+src/memory/muxed_ram_fifo.sv
 src/memory/ring_buffer.sv
 src/memory/bicam.sv
 src/memory/packet_fifo.sv

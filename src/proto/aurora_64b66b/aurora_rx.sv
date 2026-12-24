@@ -22,7 +22,9 @@ module aurora_rx #(
   parameter int unsigned g_LANE_WIDTH          = 32,
   parameter int unsigned g_GBX_BUF_SIZE        = colibri_aurora_const::c_AURORA_ENC_WIDTH * 16,
   parameter bit          g_DISABLE_DESCRAMBLER = 1'b0,
-  parameter bit          g_USE_OPTIMIZED_GBX   = 1'b1
+  parameter bit          g_USE_OPTIMIZED_GBX   = 1'b1,
+  parameter int unsigned g_SH_INVALID_CNT_MAX  = 16,
+  parameter bit          g_ELASTIC_FIFO        = 1'b1
 ) (
   input  logic snk_clk_i,
   input  logic src_clk_i,
@@ -73,7 +75,8 @@ module aurora_rx #(
       cc_gearbox_up #(
         .g_INPUT_WIDTH(g_LANE_WIDTH),
         .g_OUTPUT_WIDTH(c_ENC_W),
-        .g_BUFFER_WORDS(c_GBX_BUF_WORDS)
+        .g_BUFFER_WORDS(c_GBX_BUF_WORDS),
+        .g_ELASTIC_FIFO(g_ELASTIC_FIFO)
       ) gbxup_opt_inst (
         .snk_clk_i(snk_clk_i),
         .src_clk_i(src_clk_i),
@@ -155,7 +158,9 @@ module aurora_rx #(
       assign descrambled_data[i] = {lane_header, lane_payload};
     end
 
-    block_sync_fsm bs_fsm_inst (
+    block_sync_fsm #(
+      .g_SH_INVALID_CNT_MAX(g_SH_INVALID_CNT_MAX)
+    ) bs_fsm_inst (
       .clk_i(src_clk_i),
       .reset_i(src_reset_i),
       .snk_meta_i(descrambled_data[i][c_ENC_W-1:c_ENC_W-2]),

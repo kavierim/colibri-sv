@@ -35,7 +35,7 @@ Every new **Covered Source** file under `src/`, `sim/`, or `fv/` (and SystemVeri
 //
 // Modified: 2026-09-25, Kari Vierimaa, Kempele, Finland.
 // Translated from VHDL to SystemVerilog.
-// Upstream: https://gitlab.com/colibri-cern/colibri commit 3fa784121ccea86d9e65b2e0dc08d2a3327f5f2f
+// Upstream: https://gitlab.com/colibri-cern/colibri commit 9bbe4538f2e6562212690cea3fa73ddb61c6adaa
 ```
 
 Use `<!-- -->` in Markdown and `#` in plain text for SPDX where needed. Keep the PoC Library sentence in any translation of a file that has it upstream.

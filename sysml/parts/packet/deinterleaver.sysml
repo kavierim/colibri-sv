@@ -20,6 +20,7 @@ package Colibri_Packet_deinterleaver {
         doc /* Structural contract for the SystemVerilog module. RTL follows this part. */
         attribute g_NUM_OUTPUTS : Integer = 3;
         attribute g_DATA_WIDTH : Integer = 32;
+        attribute g_REGISTER_DATAPATH : Boolean = false;
 
         in item clk_i;
         in item reset_i;

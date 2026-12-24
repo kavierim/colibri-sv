@@ -9,7 +9,7 @@ Ancillary repository file (not Covered Source). RTL is under CERN-OHL-W; see NOT
 [![Verilator](https://github.com/kavierim/colibri-sv/actions/workflows/verilator.yml/badge.svg)](https://github.com/kavierim/colibri-sv/actions/workflows/verilator.yml)
 [![ASIC synth](https://github.com/kavierim/colibri-sv/actions/workflows/asic-synth.yml/badge.svg)](https://github.com/kavierim/colibri-sv/actions/workflows/asic-synth.yml)
 
-**colibri-sv** is an unofficial SystemVerilog RTL port of the CERN [colibri](https://gitlab.com/colibri-cern/colibri) VHDL library. It provides reusable packet and stream blocks (Avalon-ST, AXI-Stream subset), memories, bus adapters, and related IP for Verilator simulation and an ASIC synthesis smoke check with Yosys. CERN has not endorsed this port. Sources are pinned to upstream commit [`3fa7841`](https://gitlab.com/colibri-cern/colibri/-/commit/3fa784121ccea86d9e65b2e0dc08d2a3327f5f2f).
+**colibri-sv** is an unofficial SystemVerilog RTL port of the CERN [colibri](https://gitlab.com/colibri-cern/colibri) VHDL library. It provides reusable packet and stream blocks (Avalon-ST, AXI-Stream subset), memories, bus adapters, and related IP for Verilator simulation and an ASIC synthesis smoke check with Yosys. CERN has not endorsed this port. Sources are pinned to upstream commit [`9bbe453`](https://gitlab.com/colibri-cern/colibri/-/commit/9bbe4538f2e6562212690cea3fa73ddb61c6adaa).
 
 ## Overview
 

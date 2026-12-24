@@ -58,12 +58,11 @@ module mmap_fifo_tx #(
     return avst_t'(colibri_types::avst#(g_STREAM_DATA_WIDTH)::master_init());
   endfunction
 
-  typedef enum logic [2:0] {
-    S_IDLE   = 3'd0,
-    S_SOP    = 3'd1,
-    S_PACKET = 3'd2,
-    S_FLUSH  = 3'd3,
-    S_ERROR  = 3'd4
+  typedef enum logic [1:0] {
+    S_IDLE   = 2'd0,
+    S_SOP    = 2'd1,
+    S_PACKET = 2'd2,
+    S_FLUSH  = 2'd3
   } fsm_t;
 
   typedef struct {
@@ -331,8 +330,6 @@ module mmap_fifo_tx #(
           v_int.state = S_IDLE;
           v_int.done  = 1'b1;
         end
-      end
-      S_ERROR: begin
       end
       default: v_int.state = S_IDLE;
     endcase

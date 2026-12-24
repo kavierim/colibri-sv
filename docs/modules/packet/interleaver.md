@@ -30,7 +30,8 @@ See the [packet domain index](index.md) for siblings and typical compositions.
 | --- |
 | `parameter int unsigned g_NUM_INPUTS       = 3` |
 | `parameter int unsigned g_DATA_WIDTH       = 32` |
-| `parameter bit          g_INTERLEAVE_WORDS = 1'b1` |
+| `parameter bit          g_INTERLEAVE_WORDS = 1'b0` |
+| `parameter bit          g_REGISTER_DATAPATH = 1'b0` |
 
 ## Ports
 
@@ -67,7 +68,7 @@ Interleaves Avalon-ST streams into one stream and tags the source with src_chann
 While reset_i is low, snk_ready_o shall be zero or one-hot.
 
 - Kind: extracted
-- Verified by: `fv/packet/interleaver_sva.sv` property `a_only_one_src_active`
+- Verified by: removed in upstream commit `6369076` (`t_only_one_src_active` dropped from `fv/packet/interleaver.psl` and `a_only_one_src_active` dropped from `fv/packet/interleaver_sva.sv` after adding input buffering)
 
 <a id="REQ-INTERLEAVER-002"></a>
 

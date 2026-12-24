@@ -20,6 +20,7 @@ module debouncer_tb;
 
   // verilator lint_off REALCVT
   debouncer #(
+    .g_WIDTH(4),
     .g_RESET_VAL(4'b0000),
     .g_DEBOUNCE_TIME(100ns),
     .g_CLOCK_PERIOD(10ns)

@@ -24,7 +24,9 @@ filesets:
       - src/common/synchro_reset.sv
       - src/common/synchro_pulse.sv
       - src/common/synchro_handshake.sv
+      - src/common/synchro_stream.sv
       - src/common/debouncer.sv
+      - src/common/pulse_stretcher.sv
       - src/common/pipeline_buffer.sv
       - src/common/skid_buffer.sv
       - src/common/stream_buffer.sv
@@ -40,7 +42,10 @@ filesets:
       - src/memory/rom.sv
       - src/memory/fifo.sv
       - src/memory/cc_fifo.sv
+      - src/memory/ram_fifo_ctrl.sv
       - src/memory/cc_ram_fifo.sv
+      - src/memory/fifo_pump.sv
+      - src/memory/muxed_ram_fifo.sv
       - src/memory/ring_buffer.sv
       - src/memory/bicam.sv
       - src/memory/packet_fifo.sv
@@ -54,6 +59,7 @@ filesets:
       - src/comms/crc.sv
       - src/comms/cc_gearbox.sv
       - src/comms/bert.sv
+      - src/comms/packetizer.sv
       - src/endec/common_8b10b_pkg.sv
       - src/endec/encode_8b10b.sv
       - src/endec/decode_8b10b.sv
@@ -100,6 +106,7 @@ filesets:
       - src/packet/header_remove.sv
       - src/packet/interleaver.sv
       - src/packet/packet_delay.sv
+      - src/packet/packet_demux.sv
       - src/packet/packet_join.sv
       - src/pipes/arbiter.sv
       - src/proto/aurora_64b66b/include/aurora_const_pkg.sv
@@ -110,8 +117,10 @@ filesets:
       - src/proto/aurora_64b66b/rx/cc_gearbox_up.sv
       - src/proto/aurora_64b66b/rx/block_sync_fsm.sv
       - src/proto/aurora_64b66b/rx/channel_bond.sv
+      - src/proto/aurora_64b66b/optimized/channel_bond_opt.sv
       - src/proto/aurora_64b66b/rx/aurora_st_decoder.sv
       - src/proto/aurora_64b66b/aurora_rx.sv
+      - src/proto/aurora_64b66b/optimized/aurora_opt_rx.sv
       - src/fileio/binaryio.sv
     file_type: systemVerilogSource
   sim:
@@ -123,6 +132,7 @@ filesets:
       - sim/common/edge_detect_tb.sv
       - sim/common/encoders_tb.sv
       - sim/common/pipeline_buffer_tb.sv
+      - sim/common/pulse_stretcher_tb.sv
       - sim/common/skid_buffer_tb.sv
       - sim/common/stream_buffer_generic_tb.sv
       - sim/common/stream_buffer_tb.sv
@@ -130,6 +140,7 @@ filesets:
       - sim/common/synchro_handshake_tb.sv
       - sim/common/synchro_pulse_tb.sv
       - sim/common/synchro_reset_tb.sv
+      - sim/common/synchro_stream_tb.sv
       - sim/common/synchro_tb.sv
       - sim/common/type_conv_tb.sv
       - sim/common/utils_tb.sv
@@ -144,6 +155,7 @@ filesets:
       - sim/comms/gearbox_down_tb.sv
       - sim/comms/gearbox_loopback_tb.sv
       - sim/comms/gearbox_up_tb.sv
+      - sim/comms/packetizer_tb.sv
       - sim/comms/prbs_tb.sv
       - sim/comms/scrambler_tb.sv
       - sim/comms/slip_buffer_tb.sv
@@ -171,11 +183,13 @@ filesets:
       - sim/memory/cc_fifo_tb.sv
       - sim/memory/cc_ram_fifo_tb.sv
       - sim/memory/fifo_fwft_tb.sv
+      - sim/memory/fifo_pump_tb.sv
       - sim/memory/fifo_tb.sv
       - sim/memory/mixedw_cc_fifo_fwft_tb.sv
       - sim/memory/mixedw_cc_fifo_tb.sv
       - sim/memory/mixedw_fifo_fwft_tb.sv
       - sim/memory/mixedw_fifo_tb.sv
+      - sim/memory/muxed_ram_fifo_tb.sv
       - sim/memory/packet_cc_fifo/packet_cc_fifo_tb.sv
       - sim/memory/packet_cc_ram_fifo/packet_cc_ram_fifo_tb.sv
       - sim/memory/packet_fifo/packet_fifo_tb.sv
@@ -201,6 +215,7 @@ filesets:
       - sim/packet/interleaver_loopback_tb.sv
       - sim/packet/interleaver_tb.sv
       - sim/packet/packet_delay_tb.sv
+      - sim/packet/packet_demux_tb.sv
       - sim/packet/packet_join_tb.sv
       - sim/pipes/arbiter_tb.sv
       - sim/proto/aurora_64b66b/aurora_tx_tb.sv

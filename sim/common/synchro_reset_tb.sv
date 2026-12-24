@@ -42,9 +42,10 @@ module synchro_reset_tb;
   initial begin
     reset_i = ~g_IN_POLARITY;
     @(posedge clk_i);
-    if (reset_o !== ~g_OUT_POLARITY)
-      $fatal(1, "reset output was not initialized");
+    reset_i = g_IN_POLARITY;
     repeat (3) @(posedge clk_i);
+    reset_i = ~g_IN_POLARITY;
+    repeat (5) @(posedge clk_i);
 
     #(c_CLK / 4);
     reset_i = g_IN_POLARITY;

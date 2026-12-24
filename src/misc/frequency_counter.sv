@@ -71,7 +71,8 @@ module frequency_counter #(
     always_ff @(posedge clk_meas_i[i]) begin : proc_sync_counter
       freq_valid <= 1'b0;
       if (capture_sync) begin
-        freq_data_reg <= freq_data;
+        // The counter is reset in this cycle: this edge is not counted yet.
+        freq_data_reg <= freq_data + g_DATA_WIDTH'(1);
         freq_valid    <= 1'b1;
       end
     end

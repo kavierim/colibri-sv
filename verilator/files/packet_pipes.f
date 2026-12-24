@@ -9,5 +9,6 @@ src/packet/header_add.sv
 src/packet/header_remove.sv
 src/packet/interleaver.sv
 src/packet/packet_delay.sv
+src/packet/packet_demux.sv
 src/packet/packet_join.sv
 src/pipes/arbiter.sv

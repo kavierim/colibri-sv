@@ -20,7 +20,8 @@ package Colibri_Packet_interleaver {
         doc /* Structural contract for the SystemVerilog module. RTL follows this part. */
         attribute g_NUM_INPUTS : Integer = 3;
         attribute g_DATA_WIDTH : Integer = 32;
-        attribute g_INTERLEAVE_WORDS : Boolean = true;
+        attribute g_INTERLEAVE_WORDS : Boolean = false;
+        attribute g_REGISTER_DATAPATH : Boolean = false;
 
         in item clk_i;
         in item reset_i;

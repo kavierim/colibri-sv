@@ -57,7 +57,9 @@ module stream_buffer #(
 
     always_ff @(posedge clk_i) begin : proc_pipeline
       if (reset_i) begin
-        snk_ready <= 1'b1;
+        snk_ready  <= 1'b1;
+        reg_valid  <= 1'b0;
+        skid_valid <= 1'b0;
       end else if (snk_ready) begin
         if (reg_valid && !src_ready_i) begin
           skid_data  <= snk_data_i;

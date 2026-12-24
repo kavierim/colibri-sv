@@ -18,6 +18,7 @@ package Colibri_Proto_Aurora_64b66b_Rx_cc_gearbox_up {
         attribute g_INPUT_WIDTH : Integer = 8;
         attribute g_OUTPUT_WIDTH : Integer = 10;
         attribute g_BUFFER_WORDS : Integer = 6;
+        attribute g_ELASTIC_FIFO : Boolean = true;
 
         in item snk_clk_i;
         in item snk_reset_i;

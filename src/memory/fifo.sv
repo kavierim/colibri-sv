@@ -137,7 +137,7 @@ module fifo #(
       v_valid = reg_valid;
       if (rdreq && reg_valid)
         v_valid = 1'b0;
-      if ((!int_empty || wrreq) && !v_valid) begin
+      if (!int_empty && !v_valid) begin
         int_rdreq = 1'b1;
         v_valid   = 1'b1;
       end else begin

@@ -41,7 +41,7 @@ package Colibri_Memory_packet_cc_ram_fifo {
         out item src_empty_o;
         attribute src_empty_o_sv : String = "logic [colibri_utils::downto_width(colibri_utils::log2ceil(g_SRC_DATA_WIDTH / 8))-1:0] src_empty_o";
         out item src_size_o;
-        attribute src_size_o_sv : String = "logic [colibri_utils::downto_width(colibri_utils::log2ceil(g_MAX_PACKET_BYTES * g_NUM_PACKETS))-1:0] src_size_o";
+        attribute src_size_o_sv : String = "logic [colibri_utils::downto_width(colibri_utils::log2ceil(g_MAX_PACKET_BYTES * g_NUM_PACKETS + 1))-1:0] src_size_o";
         in item src_ready_i;
         out item src_valid_o;
     }

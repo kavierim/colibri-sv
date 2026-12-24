@@ -2,12 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Kari Vierimaa, Kempele, Finland
 // SPDX-License-Identifier: CERN-OHL-W-2.0
 //
-// Modified: 2026-09-25, Kari Vierimaa, Kempele, Finland.
+// Modified: 2026-12-24, Kari Vierimaa, Kempele, Finland.
 // Translated from VHDL to SystemVerilog.
-// Upstream: https://gitlab.com/colibri-cern/colibri commit 3fa784121ccea86d9e65b2e0dc08d2a3327f5f2f
+// Upstream: https://gitlab.com/colibri-cern/colibri commit 9bbe453
 
-// Dual-clock packet FIFO. Reset and packet-count crossing use synchro_reset
-// and synchro (src/common). Payload storage is cc_fifo.
+// Packet-based dual/single-clock FIFO (upstream v0.5).
+// With g_USE_DUAL_CLOCKS=0, operates on wrclk_i without CDC logic.
 
 `timescale 1ns/1ps
 
@@ -16,14 +16,15 @@ module packet_cc_fifo #(
   parameter int g_NUM_PACKETS       = 4,
   parameter int g_USEDP_BITS        = colibri_utils::log2ceil(g_NUM_PACKETS),
   parameter bit g_ENABLE_SIZE_COUNT = 1'b1,
+  parameter bit g_USE_DUAL_CLOCKS   = 1'b1,
   parameter int g_PKT_SIZE_BITS     = colibri_utils::log2ceil(g_MAX_PACKET_BYTES) + 1,
   parameter int g_DATA_WIDTH        = 8
 ) (
   input  logic wrclk_i,
   input  logic reset_i,
   input  logic rdclk_i,
-  output logic [colibri_utils::downto_width(colibri_utils::log2ceil(g_USEDP_BITS))-1:0] wrusedp_o,
-  output logic [colibri_utils::downto_width(colibri_utils::log2ceil(g_USEDP_BITS))-1:0] rdusedp_o,
+  output logic [colibri_utils::downto_width(g_USEDP_BITS)-1:0] wrusedp_o,
+  output logic [colibri_utils::downto_width(g_USEDP_BITS)-1:0] rdusedp_o,
   output logic wrempty_o,
   output logic wrfull_o,
   output logic rdempty_o,
@@ -48,7 +49,7 @@ module packet_cc_fifo #(
   localparam int c_RECORD_BITS  = 1 + 1 + g_DATA_WIDTH + c_EMPTY_W;
   localparam int c_SIZE_W       = colibri_utils::log2ceil(g_MAX_PACKET_BYTES) + 1;
   localparam int c_PTR_W        = colibri_utils::downto_width(colibri_utils::log2ceil(g_NUM_PACKETS));
-  localparam int c_USEDP_W      = colibri_utils::downto_width(colibri_utils::log2ceil(g_USEDP_BITS));
+  localparam int c_USEDP_W      = colibri_utils::downto_width(g_USEDP_BITS);
 
   typedef struct packed {
     logic                    sop;
@@ -59,12 +60,13 @@ module packet_cc_fifo #(
 
   // Packed: Yosys read_slang asserts on unpacked structs with int fields here.
   typedef struct packed {
-    logic [31:0] count;
-    logic        wreq;
-    logic        rreq;
-    logic        ready;
-    logic        valid;
-    record_t     orecord;
+    logic [31:0]                count;
+    logic                       wreq;
+    logic                       rreq;
+    logic                       ready;
+    logic                       valid;
+    logic [g_PKT_SIZE_BITS-1:0] size;
+    record_t                    orecord;
   } sig_t;
 
   function automatic logic [c_RECORD_BITS-1:0] record_to_slv(input record_t arg);
@@ -103,82 +105,79 @@ module packet_cc_fifo #(
   logic fifo_empty;
   logic fifo_full;
   logic fifo_wreq;
-  // Dummy sinks for unused cc_fifo status/peek ports (Yosys/slang crashes on
-  // some combinations of left-open parameterized ports in this hierarchy).
-  logic [colibri_utils::downto_width(colibri_utils::log2ceil(c_PACKET_WORDS * g_NUM_PACKETS))-1:0] cc_wrusedw_nc;
-  logic [colibri_utils::downto_width(colibri_utils::log2ceil(c_PACKET_WORDS * g_NUM_PACKETS))-1:0] cc_rdusedw_nc;
-  logic cc_wrempty_nc;
-  logic cc_rdfull_nc;
-  logic [c_RECORD_BITS-1:0] cc_wrq_nc;
-  logic cc_wrq_valid_nc;
   logic [31:0] wr_ptr;
   logic [31:0] rd_ptr;
   logic [31:0] rwr_ptr;
   logic [31:0] wrd_ptr;
-  logic [c_PTR_W-1:0] wr_ptr_gray;
-  logic [c_PTR_W-1:0] rd_ptr_gray;
-  logic [c_PTR_W-1:0] rwr_ptr_gray;
-  logic [c_PTR_W-1:0] wrd_ptr_gray;
   logic [31:0] int_rusedp;
   logic [31:0] int_wusedp;
   logic src_reset;
   logic [c_SIZE_W-1:0] int_size;
+  logic size_empty;
   sig_t rreg;
   sig_t rcmb;
 
   initial begin
     wr_ptr = '0;
     rd_ptr = '0;
-    rreg = '{
-      count: '0,
-      wreq: 1'b0,
-      rreq: 1'b0,
-      ready: 1'b0,
-      valid: 1'b0,
-      orecord: '0
-    };
+    rreg = '0;
   end
 
-  synchro_reset #(
-    .g_IN_POLARITY(1'b1),
-    .g_OUT_POLARITY(1'b1),
-    .g_DURATION(1)
-  ) wr_synchro_reset (
-    .clk_i(rdclk_i),
-    .reset_i(reset_i),
-    .reset_o(src_reset)
-  );
+  if (g_USE_DUAL_CLOCKS) begin : gen_pointer_cdc
+    logic [c_PTR_W-1:0] wr_ptr_gray;
+    logic [c_PTR_W-1:0] rd_ptr_gray;
+    logic [c_PTR_W-1:0] rwr_ptr_gray;
+    logic [c_PTR_W-1:0] wrd_ptr_gray;
 
-  always_ff @(posedge wrclk_i) begin : proc_wr_ptr_gray
-    wr_ptr_gray <= ptr_bin2gray(c_PTR_W'(wr_ptr));
+    synchro_reset #(
+      .g_IN_POLARITY(1'b1),
+      .g_OUT_POLARITY(1'b1),
+      .g_DURATION(1)
+    ) wr_synchro_reset (
+      .clk_i(rdclk_i),
+      .reset_i(reset_i),
+      .reset_o(src_reset)
+    );
+
+    always_ff @(posedge wrclk_i) begin : proc_wr_ptr_gray
+      wr_ptr_gray <= ptr_bin2gray(c_PTR_W'(wr_ptr));
+    end
+
+    always_ff @(posedge rdclk_i) begin : proc_rd_ptr_gray
+      rd_ptr_gray <= ptr_bin2gray(c_PTR_W'(rd_ptr));
+    end
+
+    assign rwr_ptr = 32'(ptr_gray2bin(rwr_ptr_gray));
+    assign wrd_ptr = 32'(ptr_gray2bin(wrd_ptr_gray));
+
+    synchro #(
+      .g_DATA_LENGTH(c_PTR_W),
+      .g_NUM_STAGES(2)
+    ) wr_ptr_synchro (
+      .clk_i(rdclk_i),
+      .reset_i(src_reset),
+      .data_i(wr_ptr_gray),
+      .data_o(rwr_ptr_gray)
+    );
+
+    synchro #(
+      .g_DATA_LENGTH(c_PTR_W),
+      .g_NUM_STAGES(2)
+    ) rd_ptr_synchro (
+      .clk_i(wrclk_i),
+      .reset_i(reset_i),
+      .data_i(rd_ptr_gray),
+      .data_o(wrd_ptr_gray)
+    );
+  end else begin : gen_pointer_single
+    // Single clock: no synchronization needed (rdclk_i unused).
+    // verilator lint_off UNUSEDSIGNAL
+    wire _unused_rdclk = rdclk_i;
+    // verilator lint_on UNUSEDSIGNAL
+    assign src_reset = reset_i;
+    assign rwr_ptr   = wr_ptr;
+    assign wrd_ptr   = rd_ptr;
   end
-
-  always_ff @(posedge rdclk_i) begin : proc_rd_ptr_gray
-    rd_ptr_gray <= ptr_bin2gray(c_PTR_W'(rd_ptr));
-  end
-
-  assign rwr_ptr = 32'(ptr_gray2bin(rwr_ptr_gray));
-  assign wrd_ptr = 32'(ptr_gray2bin(wrd_ptr_gray));
-
-  synchro #(
-    .g_DATA_LENGTH(c_PTR_W),
-    .g_NUM_STAGES(2)
-  ) wr_ptr_synchro (
-    .clk_i(rdclk_i),
-    .reset_i(src_reset),
-    .data_i(wr_ptr_gray),
-    .data_o(rwr_ptr_gray)
-  );
-
-  synchro #(
-    .g_DATA_LENGTH(c_PTR_W),
-    .g_NUM_STAGES(2)
-  ) rd_ptr_synchro (
-    .clk_i(wrclk_i),
-    .reset_i(reset_i),
-    .data_i(rd_ptr_gray),
-    .data_o(wrd_ptr_gray)
-  );
 
   assign int_wusedp = (wr_ptr < wrd_ptr) ? 32'(g_NUM_PACKETS) + wr_ptr - wrd_ptr : (wr_ptr - wrd_ptr);
   assign wrusedp_o  = c_USEDP_W'(int_wusedp);
@@ -208,41 +207,65 @@ module packet_cc_fifo #(
     end
   end
 
-  // Status and peek ports tied off (open ports tripped a Yosys/slang assert).
-  cc_fifo #(
-    .g_NUM_WORDS(c_PACKET_WORDS * g_NUM_PACKETS),
-    .g_INPUT_WIDTH(c_RECORD_BITS),
-    .g_OUTPUT_WIDTH(c_RECORD_BITS),
-    .g_ENABLE_FWFT(1'b1)
-  ) cc_fifo_inst (
-    .wrclk_i(wrclk_i),
-    .reset_i(reset_i),
-    .rdclk_i(rdclk_i),
-    .data_i(snk_rec_slv),
-    .wrreq_i(fifo_wreq),
-    .rdreq_i(rcmb.rreq),
-    .q_o(src_rec_slv),
-    .wrusedw_o(cc_wrusedw_nc),
-    .rdusedw_o(cc_rdusedw_nc),
-    .wrempty_o(cc_wrempty_nc),
-    .wrfull_o(fifo_full),
-    .rdempty_o(fifo_empty),
-    .rdfull_o(cc_rdfull_nc),
-    .wrq_o(cc_wrq_nc),
-    .wrq_valid_o(cc_wrq_valid_nc)
-  );
+  if (g_USE_DUAL_CLOCKS) begin : gen_data_fifo_cc
+    // Dummy sinks for unused cc_fifo status/peek ports (Yosys/slang).
+    // verilator lint_off UNUSEDSIGNAL
+    logic [colibri_utils::downto_width(colibri_utils::log2ceil(c_PACKET_WORDS * g_NUM_PACKETS))-1:0] cc_wrusedw_nc;
+    logic [colibri_utils::downto_width(colibri_utils::log2ceil(c_PACKET_WORDS * g_NUM_PACKETS))-1:0] cc_rdusedw_nc;
+    logic cc_wrempty_nc;
+    logic cc_rdfull_nc;
+    logic [c_RECORD_BITS-1:0] cc_wrq_nc;
+    logic cc_wrq_valid_nc;
+    // verilator lint_on UNUSEDSIGNAL
+
+    cc_fifo #(
+      .g_NUM_WORDS(c_PACKET_WORDS * g_NUM_PACKETS),
+      .g_INPUT_WIDTH(c_RECORD_BITS),
+      .g_OUTPUT_WIDTH(c_RECORD_BITS),
+      .g_ENABLE_FWFT(1'b1)
+    ) cc_fifo_inst (
+      .wrclk_i(wrclk_i),
+      .reset_i(reset_i),
+      .rdclk_i(rdclk_i),
+      .data_i(snk_rec_slv),
+      .wrreq_i(fifo_wreq),
+      .rdreq_i(rcmb.rreq),
+      .q_o(src_rec_slv),
+      .wrusedw_o(cc_wrusedw_nc),
+      .rdusedw_o(cc_rdusedw_nc),
+      .wrempty_o(cc_wrempty_nc),
+      .wrfull_o(fifo_full),
+      .rdempty_o(fifo_empty),
+      .rdfull_o(cc_rdfull_nc),
+      .wrq_o(cc_wrq_nc),
+      .wrq_valid_o(cc_wrq_valid_nc)
+    );
+  end else begin : gen_data_fifo_sc
+    // verilator lint_off UNUSEDSIGNAL
+    logic [colibri_utils::log2ceil(c_PACKET_WORDS * g_NUM_PACKETS):0] sc_usedw_nc;
+    // verilator lint_on UNUSEDSIGNAL
+
+    fifo #(
+      .g_NUM_WORDS(c_PACKET_WORDS * g_NUM_PACKETS),
+      .g_INPUT_WIDTH(c_RECORD_BITS),
+      .g_OUTPUT_WIDTH(c_RECORD_BITS),
+      .g_ENABLE_FWFT(1'b1)
+    ) sc_fifo_inst (
+      .clk_i(wrclk_i),
+      .reset_i(reset_i),
+      .data_i(snk_rec_slv),
+      .wrreq_i(fifo_wreq),
+      .rdreq_i(rcmb.rreq),
+      .q_o(src_rec_slv),
+      .usedw_o(sc_usedw_nc),
+      .empty_o(fifo_empty),
+      .full_o(fifo_full)
+    );
+  end
 
   if (g_ENABLE_SIZE_COUNT) begin : gen_size_count_fifo
     logic [c_SIZE_W-1:0] cmb_size;
     logic [c_SIZE_W-1:0] reg_size;
-    logic [colibri_utils::downto_width(colibri_utils::log2ceil(g_NUM_PACKETS))-1:0] sz_wrusedw_nc;
-    logic [colibri_utils::downto_width(colibri_utils::log2ceil(g_NUM_PACKETS))-1:0] sz_rdusedw_nc;
-    logic sz_wrempty_nc;
-    logic sz_wrfull_nc;
-    logic sz_rdempty_nc;
-    logic sz_rdfull_nc;
-    logic [c_SIZE_W-1:0] sz_wrq_nc;
-    logic sz_wrq_valid_nc;
 
     always_comb begin : proc_size_cnt_cmb
       logic [c_SIZE_W-1:0] v_int;
@@ -261,36 +284,77 @@ module packet_cc_fifo #(
       reg_size <= cmb_size;
     end
 
-    cc_fifo #(
-      .g_NUM_WORDS(g_NUM_PACKETS),
-      .g_INPUT_WIDTH(c_SIZE_W),
-      .g_OUTPUT_WIDTH(c_SIZE_W),
-      .g_ENABLE_FWFT(1'b1)
-    ) size_fifo_inst (
-      .wrclk_i(wrclk_i),
-      .reset_i(reset_i),
-      .rdclk_i(rdclk_i),
-      .data_i(cmb_size),
-      .wrreq_i(fifo_wreq & snk_eop_i),
-      .rdreq_i(rcmb.rreq & rsrc.sop),
-      .q_o(int_size),
-      .wrusedw_o(sz_wrusedw_nc),
-      .rdusedw_o(sz_rdusedw_nc),
-      .wrempty_o(sz_wrempty_nc),
-      .wrfull_o(sz_wrfull_nc),
-      .rdempty_o(sz_rdempty_nc),
-      .rdfull_o(sz_rdfull_nc),
-      .wrq_o(sz_wrq_nc),
-      .wrq_valid_o(sz_wrq_valid_nc)
-    );
+    if (g_USE_DUAL_CLOCKS) begin : gen_size_fifo_cc
+      // verilator lint_off UNUSEDSIGNAL
+      logic [colibri_utils::downto_width(colibri_utils::log2ceil(g_NUM_PACKETS))-1:0] sz_wrusedw_nc;
+      logic [colibri_utils::downto_width(colibri_utils::log2ceil(g_NUM_PACKETS))-1:0] sz_rdusedw_nc;
+      logic sz_wrempty_nc;
+      logic sz_wrfull_nc;
+      logic sz_rdfull_nc;
+      logic [c_SIZE_W-1:0] sz_wrq_nc;
+      logic sz_wrq_valid_nc;
+      // verilator lint_on UNUSEDSIGNAL
+
+      cc_fifo #(
+        .g_NUM_WORDS(g_NUM_PACKETS),
+        .g_INPUT_WIDTH(c_SIZE_W),
+        .g_OUTPUT_WIDTH(c_SIZE_W),
+        .g_ENABLE_FWFT(1'b1)
+      ) size_fifo_inst (
+        .wrclk_i(wrclk_i),
+        .reset_i(reset_i),
+        .rdclk_i(rdclk_i),
+        .data_i(cmb_size),
+        .wrreq_i(fifo_wreq & snk_eop_i),
+        .rdreq_i(rcmb.rreq & rsrc.sop),
+        .q_o(int_size),
+        .wrusedw_o(sz_wrusedw_nc),
+        .rdusedw_o(sz_rdusedw_nc),
+        .wrempty_o(sz_wrempty_nc),
+        .wrfull_o(sz_wrfull_nc),
+        .rdempty_o(size_empty),
+        .rdfull_o(sz_rdfull_nc),
+        .wrq_o(sz_wrq_nc),
+        .wrq_valid_o(sz_wrq_valid_nc)
+      );
+    end else begin : gen_size_fifo_sc
+      // verilator lint_off UNUSEDSIGNAL
+      logic [colibri_utils::log2ceil(g_NUM_PACKETS):0] sz_usedw_nc;
+      logic sz_full_nc;
+      // verilator lint_on UNUSEDSIGNAL
+
+      fifo #(
+        .g_NUM_WORDS(g_NUM_PACKETS),
+        .g_INPUT_WIDTH(c_SIZE_W),
+        .g_OUTPUT_WIDTH(c_SIZE_W),
+        .g_ENABLE_FWFT(1'b1)
+      ) size_sc_fifo_inst (
+        .clk_i(wrclk_i),
+        .reset_i(reset_i),
+        .data_i(cmb_size),
+        .wrreq_i(fifo_wreq & snk_eop_i),
+        .rdreq_i(rcmb.rreq & rsrc.sop),
+        .q_o(int_size),
+        .usedw_o(sz_usedw_nc),
+        .empty_o(size_empty),
+        .full_o(sz_full_nc)
+      );
+    end
   end else begin : gen_size_tieoff
-    assign int_size = '0;
+    assign int_size   = '0;
+    assign size_empty = 1'b0;
   end
 
   assign rsrc = slv_to_record(src_rec_slv);
 
-  always_ff @(posedge rdclk_i) begin : proc_reg
-    rreg <= rcmb;
+  if (g_USE_DUAL_CLOCKS) begin : gen_read_clk_cc
+    always_ff @(posedge rdclk_i) begin : proc_reg
+      rreg <= rcmb;
+    end
+  end else begin : gen_read_clk_sc
+    always_ff @(posedge wrclk_i) begin : proc_reg
+      rreg <= rcmb;
+    end
   end
 
   always_comb begin : proc_read_logic
@@ -301,10 +365,13 @@ module packet_cc_fifo #(
     if (src_ready_i && rreg.valid)
       v_int.valid = 1'b0;
 
-    if (!v_int.valid && !fifo_empty && !rdempty_o) begin
+    // The size of a packet must be available before its first word is read.
+    if (!v_int.valid && !fifo_empty && !rdempty_o && (!rsrc.sop || !size_empty)) begin
       v_int.rreq    = 1'b1;
       v_int.valid   = 1'b1;
       v_int.orecord = rsrc;
+      if (rsrc.sop)
+        v_int.size = g_PKT_SIZE_BITS'(int_size);
       if (rsrc.eop) begin
         if (rd_ptr == 32'(g_NUM_PACKETS - 1))
           v_int.count = '0;
@@ -313,14 +380,8 @@ module packet_cc_fifo #(
       end
     end
 
-    if (src_reset) begin
-      v_int.count   = '0;
-      v_int.wreq    = 1'b0;
-      v_int.rreq    = 1'b0;
-      v_int.ready   = 1'b0;
-      v_int.valid   = 1'b0;
-      v_int.orecord = '0;
-    end
+    if (src_reset)
+      v_int = '0;
 
     rcmb = v_int;
   end
@@ -331,6 +392,6 @@ module packet_cc_fifo #(
   assign src_empty_o = rreg.orecord.empty;
   assign src_data_o  = rreg.orecord.data;
   assign src_valid_o = rreg.valid;
-  assign src_size_o  = rreg.valid ? g_PKT_SIZE_BITS'(int_size) : '0;
+  assign src_size_o  = rreg.valid ? rreg.size : '0;
 
 endmodule

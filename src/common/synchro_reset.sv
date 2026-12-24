@@ -29,9 +29,10 @@ module synchro_reset #(
   localparam int c_CHAIN_W = g_DURATION + 1;
 
   // CDC attributes for ALTERA/INTEL and XILINX/AMD, matching the VHDL.
+  // Power-up initialization removed (upstream v0.2): async reset drives chain.
   (* preserve, async_reg, dont_touch,
      altera_attribute = "-name SYNCHRONIZER_IDENTIFICATION \"FORCED IF ASYNCHRONOUS\"" *)
-  logic [c_CHAIN_W-1:0] sync_chain = {c_CHAIN_W{~g_OUT_POLARITY}};
+  logic [c_CHAIN_W-1:0] sync_chain;
 
   if (g_DURATION < 1) begin : gen_duration_check
     $error("ERROR: g_DURATION must be at least 1");

@@ -48,7 +48,7 @@ module packet_cc_ram_fifo_tb;
       localparam int c_SRC_SYM = c_DUT_SRC / 8;
       localparam int c_SNK_EW  = colibri_utils::downto_width(colibri_utils::log2ceil(c_SNK_SYM));
       localparam int c_SRC_EW  = colibri_utils::downto_width(colibri_utils::log2ceil(c_SRC_SYM));
-      localparam int c_SIZE_W  = colibri_utils::downto_width(colibri_utils::log2ceil(c_MAX_PACKET_BYTES * c_NUM_PACKETS));
+      localparam int c_SIZE_W  = colibri_utils::downto_width(colibri_utils::log2ceil(c_MAX_PACKET_BYTES * c_NUM_PACKETS + 1));
       localparam int c_IDX     = isnk * c_N_W + isrc;
 
       logic wrclk = 1'b0;

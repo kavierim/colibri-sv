@@ -112,11 +112,13 @@ module avst_ram_harness #(
     .src_eop_o    (src_eop),
     .src_valid_o  (src_valid),
     .src_ready_i  (src_ready),
+    .src_side_o   (),
     .start_addr_i (rd_start_addr),
     .length_i     (rd_length),
     .start_i      (rd_start),
     .stop_i       (rd_stop),
     .busy_o       (busy),
+    .sideband_i   ('0),
     .rd_en_o      (rd_en),
     .rd_addr_o    (rd_addr_ram),
     .rd_data_i    (rd_data)

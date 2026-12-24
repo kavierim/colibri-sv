@@ -31,4 +31,4 @@ Python models live under [`model/`](model/) (`colibri_model/`, shared `kernel/`)
 
 ## Upstream
 
-VHDL reference: commit `3fa784121ccea86d9e65b2e0dc08d2a3327f5f2f` on [colibri-cern/colibri](https://gitlab.com/colibri-cern/colibri).
+VHDL reference: commit `9bbe4538f2e6562212690cea3fa73ddb61c6adaa` on [colibri-cern/colibri](https://gitlab.com/colibri-cern/colibri).

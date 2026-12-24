@@ -155,10 +155,23 @@ package colibri_utils;
       return AUTO;
   endfunction
 
+  // Pointer advancement with wrap (integer).
+  function automatic int advance(input int arg, input int max_val);
+    if (arg < max_val)
+      return arg + 1;
+    return 0;
+  endfunction
+
   // Unsigned vector math. W is the VHDL `unsigned` width.
   // log2ceil's `bits` argument is unused, matching the VHDL body.
   class uval #(parameter int W_REQ = 1);
     localparam int W = (W_REQ < 1) ? 1 : W_REQ;
+
+    static function automatic logic [W-1:0] advance(input logic [W-1:0] arg, input logic [W-1:0] max_val);
+      if (arg < max_val)
+        return arg + W'(1);
+      return '0;
+    endfunction
 
     static function automatic logic [W-1:0] div_ceil(input logic [W-1:0] a, input int b);
       logic [W:0] sum;

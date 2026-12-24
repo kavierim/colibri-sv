@@ -24,7 +24,9 @@ src/common/synchro_generic.sv
 src/common/synchro_reset.sv
 src/common/synchro_pulse.sv
 src/common/synchro_handshake.sv
+src/common/synchro_stream.sv
 src/common/debouncer.sv
+src/common/pulse_stretcher.sv
 src/common/pipeline_buffer.sv
 src/common/skid_buffer.sv
 src/common/stream_buffer.sv
@@ -40,7 +42,10 @@ src/memory/ram.sv
 src/memory/rom.sv
 src/memory/fifo.sv
 src/memory/cc_fifo.sv
+src/memory/ram_fifo_ctrl.sv
 src/memory/cc_ram_fifo.sv
+src/memory/fifo_pump.sv
+src/memory/muxed_ram_fifo.sv
 src/memory/ring_buffer.sv
 src/memory/bicam.sv
 src/memory/packet_fifo.sv
@@ -54,6 +59,7 @@ src/comms/bit_shifter.sv
 src/comms/crc.sv
 src/comms/cc_gearbox.sv
 src/comms/bert.sv
+src/comms/packetizer.sv
 src/endec/common_8b10b_pkg.sv
 src/endec/encode_8b10b.sv
 src/endec/decode_8b10b.sv
@@ -100,6 +106,7 @@ src/packet/header_add.sv
 src/packet/header_remove.sv
 src/packet/interleaver.sv
 src/packet/packet_delay.sv
+src/packet/packet_demux.sv
 src/packet/packet_join.sv
 src/pipes/arbiter.sv
 src/proto/aurora_64b66b/include/aurora_const_pkg.sv
@@ -110,6 +117,8 @@ src/proto/aurora_64b66b/rx/gearbox_up.sv
 src/proto/aurora_64b66b/rx/cc_gearbox_up.sv
 src/proto/aurora_64b66b/rx/block_sync_fsm.sv
 src/proto/aurora_64b66b/rx/channel_bond.sv
+src/proto/aurora_64b66b/optimized/channel_bond_opt.sv
 src/proto/aurora_64b66b/rx/aurora_st_decoder.sv
 src/proto/aurora_64b66b/aurora_rx.sv
+src/proto/aurora_64b66b/optimized/aurora_opt_rx.sv
 src/fileio/binaryio.sv

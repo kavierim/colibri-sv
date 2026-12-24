@@ -100,9 +100,6 @@ module interleaver_sva #(
 `endif
   end
 
-  a_only_one_src_active: assert property (@(posedge clk_i)
-    !reset_i |-> $onehot0(snk_ready_o));
-
   for (genvar go = 0; go < g_NUM_INPUTS; go++) begin : gen_out
     a_valid_out_sop: assert property (@(posedge clk_i)
       (!reset_i && snks_arr[go] == PKT_IDLE && src_channel_o == c_CH_W'(go)

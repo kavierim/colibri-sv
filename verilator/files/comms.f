@@ -6,3 +6,4 @@ src/comms/bit_shifter.sv
 src/comms/crc.sv
 src/comms/cc_gearbox.sv
 src/comms/bert.sv
+src/comms/packetizer.sv

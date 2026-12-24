@@ -19,6 +19,7 @@ module avst_ram_read #(
   // its own, so defaults are required. Instantiations still pass them.
   parameter int unsigned g_WORD_BYTES = 8,
   parameter int unsigned g_RAM_DEPTH  = 16,
+  parameter int unsigned g_SB_WIDTH   = 0,
   localparam int c_ADDR_RAW    = colibri_utils::log2ceil(int'(g_RAM_DEPTH)),
   localparam int c_ADDR_W      = colibri_utils::downto_width(c_ADDR_RAW),
   localparam int c_WORD_CNT_W  = c_ADDR_RAW + 1,
@@ -26,6 +27,7 @@ module avst_ram_read #(
     int'(g_RAM_DEPTH) * int'(g_WORD_BYTES) + 1),
   localparam int c_DATA_W      = int'(g_WORD_BYTES) * int'(g_BYTE_WIDTH),
   localparam int c_EMPTY_W     = colibri_types::avst_empty_width(c_DATA_W, int'(g_BYTE_WIDTH)),
+  localparam int c_SB_W        = colibri_utils::downto_width(int'(g_SB_WIDTH)),
   localparam int c_CMP_W       = colibri_utils::maximum(c_WORD_CNT_W, c_LEN_W),
   localparam int c_EMPTY_CALC_W = (2 * c_LEN_W) + c_WORD_CNT_W + 1
 ) (
@@ -37,11 +39,13 @@ module avst_ram_read #(
   output logic                     src_eop_o,
   output logic                     src_valid_o,
   input  logic                     src_ready_i,
+  output logic [c_SB_W-1:0]        src_side_o,
   input  logic [c_ADDR_W-1:0]      start_addr_i,
   input  logic [c_LEN_W-1:0]       length_i,
   input  logic                     start_i,
   input  logic                     stop_i,
   output logic                     busy_o,
+  input  logic [c_SB_W-1:0]        sideband_i,
   output logic                     rd_en_o,
   output logic [c_ADDR_W-1:0]      rd_addr_o,
   input  logic [c_DATA_W-1:0]      rd_data_i
@@ -65,6 +69,7 @@ module avst_ram_read #(
     logic [c_ADDR_W-1:0]         addr;
     ram_rd_t                     ram_rd;
     avst_t                       avst_pipe [0:2];
+    logic [c_SB_W-1:0]           sb_pipe [0:4];
   } reg_t;
 
   localparam ram_rd_t c_RAM_RD_INIT = '{en: 1'b0, addr: '0};
@@ -91,6 +96,8 @@ module avst_ram_read #(
     v.ram_rd     = c_RAM_RD_INIT;
     for (int i = 0; i < 3; i++)
       v.avst_pipe[i] = avst_from_init();
+    for (int i = 0; i < 5; i++)
+      v.sb_pipe[i] = '0;
     return v;
   endfunction
 
@@ -110,49 +117,58 @@ module avst_ram_read #(
       v.addr       = start_addr_i;
       v.length     = length_i;
       v.word_cnt   = '0;
+      v.sb_pipe[4] = sideband_i;
     end
 
-    if ((src_ready_i == 1'b1) && (src_valid_o == 1'b1))
-      v.avst_pipe[2] = avst_from_init();
+    if ((src_ready_i == 1'b1) && (src_valid_o == 1'b1)) begin
+      v.avst_pipe[0] = avst_from_init();
+      v.sb_pipe[0]   = '0;
+    end
 
-    if ((r.avst_pipe[0].valid == 1'b1) && (r.avst_pipe[1].valid == 1'b0)) begin
+    if ((r.avst_pipe[2].valid == 1'b1) && (r.avst_pipe[1].valid == 1'b0)) begin
       v.avst_pipe[1].data  = rd_data_i;
       v.avst_pipe[1].valid = 1'b1;
-      v.avst_pipe[1].sop   = r.avst_pipe[0].sop;
-      v.avst_pipe[1].eop   = r.avst_pipe[0].eop;
-      v.avst_pipe[1].empty = r.avst_pipe[0].empty;
-      v.avst_pipe[0]       = avst_from_init();
+      v.avst_pipe[1].sop   = r.avst_pipe[2].sop;
+      v.avst_pipe[1].eop   = r.avst_pipe[2].eop;
+      v.avst_pipe[1].empty = r.avst_pipe[2].empty;
+      v.sb_pipe[1]         = r.sb_pipe[2];
+      v.avst_pipe[2]       = avst_from_init();
+      v.sb_pipe[2]         = '0;
     end
 
-    if ((v.avst_pipe[1].valid == 1'b1) && (v.avst_pipe[2].valid == 1'b0)) begin
-      v.avst_pipe[2].data  = v.avst_pipe[1].data;
-      v.avst_pipe[2].empty = v.avst_pipe[1].empty;
-      v.avst_pipe[2].eop   = v.avst_pipe[1].eop;
-      v.avst_pipe[2].sop   = v.avst_pipe[1].sop;
-      v.avst_pipe[2].valid = 1'b1;
+    if ((v.avst_pipe[1].valid == 1'b1) && (v.avst_pipe[0].valid == 1'b0)) begin
+      v.avst_pipe[0].data  = v.avst_pipe[1].data;
+      v.avst_pipe[0].empty = v.avst_pipe[1].empty;
+      v.avst_pipe[0].eop   = v.avst_pipe[1].eop;
+      v.avst_pipe[0].sop   = v.avst_pipe[1].sop;
+      v.avst_pipe[0].valid = 1'b1;
+      v.sb_pipe[0]         = v.sb_pipe[1];
       v.avst_pipe[1]       = avst_from_init();
+      v.sb_pipe[1]         = '0;
     end
 
     v.ram_rd = c_RAM_RD_INIT;
     if ((v.busy == 1'b1) && (v.avst_pipe[1].valid == 1'b0)) begin
-      v.ram_rd   = '{en: 1'b1, addr: v.addr};
-      v.addr     = v.addr + c_ADDR_W'(1);
-      v.word_cnt = v.word_cnt + c_WORD_CNT_W'(1);
+      v.ram_rd     = '{en: 1'b1, addr: v.addr};
+      v.addr       = v.addr + c_ADDR_W'(1);
+      v.word_cnt   = v.word_cnt + c_WORD_CNT_W'(1);
+      v.sb_pipe[3] = v.sb_pipe[4];
     end
 
     if (r.ram_rd.en) begin
-      v.avst_pipe[0].valid = 1'b1;
+      v.avst_pipe[2].valid = 1'b1;
       if (r.word_cnt == c_WORD_CNT_W'(1)) begin
-        v.avst_pipe[0].sop = ~r.continuous;
+        v.avst_pipe[2].sop = ~r.continuous;
+        v.sb_pipe[2]       = r.sb_pipe[3];
         v.continuous       = colibri_types::bool_to_sl(bit'(r.length == '0));
       end
       if ((r.length != '0) &&
           (c_CMP_W'(r.word_cnt) == c_CMP_W'(
             colibri_utils::uval#(c_LEN_W)::div_ceil(r.length, int'(g_WORD_BYTES))))) begin
-        v.avst_pipe[0].eop = 1'b1;
+        v.avst_pipe[2].eop = 1'b1;
         v_empty_full = c_EMPTY_CALC_W'(g_WORD_BYTES) * c_EMPTY_CALC_W'(r.word_cnt)
                      - c_EMPTY_CALC_W'(r.length);
-        v.avst_pipe[0].empty = v_empty_full[c_EMPTY_W-1:0];
+        v.avst_pipe[2].empty = v_empty_full[c_EMPTY_W-1:0];
       end
     end
 
@@ -164,11 +180,11 @@ module avst_ram_read #(
     if (stop_i) begin
       v.busy           = 1'b0;
       v.ram_rd.en      = 1'b0;
-      v.avst_pipe[0]   = avst_from_init();
+      v.avst_pipe[2]   = avst_from_init();
       v.avst_pipe[1]   = avst_from_init();
-      v.avst_pipe[2].eop = v.avst_pipe[2].valid;
-      if (v.avst_pipe[2].sop)
-        v.avst_pipe[2] = avst_from_init();
+      v.avst_pipe[0].eop = v.avst_pipe[0].valid;
+      if (v.avst_pipe[0].sop)
+        v.avst_pipe[0] = avst_from_init();
     end
 
     if (reset_i)
@@ -184,10 +200,11 @@ module avst_ram_read #(
   assign busy_o      = r.busy;
   assign rd_en_o     = r.ram_rd.en;
   assign rd_addr_o   = r.ram_rd.addr;
-  assign src_data_o  = r.avst_pipe[2].data;
-  assign src_empty_o = r.avst_pipe[2].empty;
-  assign src_sop_o   = r.avst_pipe[2].sop;
-  assign src_eop_o   = r.avst_pipe[2].eop;
-  assign src_valid_o = r.avst_pipe[2].valid;
+  assign src_data_o  = r.avst_pipe[0].data;
+  assign src_empty_o = r.avst_pipe[0].empty;
+  assign src_sop_o   = r.avst_pipe[0].sop;
+  assign src_eop_o   = r.avst_pipe[0].eop;
+  assign src_valid_o = r.avst_pipe[0].valid;
+  assign src_side_o  = r.sb_pipe[0];
 
 endmodule

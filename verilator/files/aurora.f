@@ -6,5 +6,7 @@ src/proto/aurora_64b66b/rx/gearbox_up.sv
 src/proto/aurora_64b66b/rx/cc_gearbox_up.sv
 src/proto/aurora_64b66b/rx/block_sync_fsm.sv
 src/proto/aurora_64b66b/rx/channel_bond.sv
+src/proto/aurora_64b66b/optimized/channel_bond_opt.sv
 src/proto/aurora_64b66b/rx/aurora_st_decoder.sv
 src/proto/aurora_64b66b/aurora_rx.sv
+src/proto/aurora_64b66b/optimized/aurora_opt_rx.sv

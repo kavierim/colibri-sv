@@ -2,17 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Kari Vierimaa, Kempele, Finland
 // SPDX-License-Identifier: CERN-OHL-W-2.0
 //
-// Modified: 2026-09-25, Kari Vierimaa, Kempele, Finland.
+// Modified: 2026-12-24, Kari Vierimaa, Kempele, Finland.
 // Translated from VHDL to SystemVerilog.
-// Upstream: https://gitlab.com/colibri-cern/colibri commit 3fa784121ccea86d9e65b2e0dc08d2a3327f5f2f
+// Upstream: https://gitlab.com/colibri-cern/colibri commit 9bbe453
 
-// Packet FIFO in a simple dual-port RAM, with a latency fifo and a size cc_fifo.
-// g_MAX_PACKET_BYTES and g_NUM_PACKETS have elaboration defaults; the VHDL generics do not.
-// Sink shaping uses skid_buffer and stream_buffer (src/common).
-// Resets use synchro_reset (src/common).
-// The read-side state names are SRC_IDLE and SRC_PACKET. SystemVerilog enum
-// labels share the module scope, so they cannot repeat the write-side S_IDLE
-// and S_PACKET.
+// Packet FIFO in a simple dual-port RAM, with a latency fifo, size cc_fifo,
+// and free-space cc_fifo (upstream v0.2).
 
 `timescale 1ns/1ps
 
@@ -38,30 +33,57 @@ module packet_cc_ram_fifo #(
   output logic src_eop_o,
   output logic [g_SRC_DATA_WIDTH-1:0] src_data_o,
   output logic [colibri_utils::downto_width(colibri_utils::log2ceil(g_SRC_DATA_WIDTH / 8))-1:0] src_empty_o,
-  output logic [colibri_utils::downto_width(colibri_utils::log2ceil(g_MAX_PACKET_BYTES * g_NUM_PACKETS))-1:0] src_size_o,
+  output logic [colibri_utils::downto_width(colibri_utils::log2ceil(g_MAX_PACKET_BYTES * g_NUM_PACKETS + 1))-1:0] src_size_o,
   input  logic src_ready_i,
   output logic src_valid_o
 );
 
   localparam int c_LAT_FIFO_WORDS = 4;
-  localparam int c_RATIO = colibri_utils::maximum(g_SNK_DATA_WIDTH, g_SRC_DATA_WIDTH) /
-                           colibri_utils::minimum(g_SNK_DATA_WIDTH, g_SRC_DATA_WIDTH);
-  localparam int c_NUM_WORDS = g_MAX_PACKET_BYTES * g_NUM_PACKETS /
-                               (colibri_utils::maximum(g_SNK_DATA_WIDTH, g_SRC_DATA_WIDTH) / 8);
-  localparam int c_SNK_WORDS = colibri_utils::maximum(g_SNK_DATA_WIDTH, g_SRC_DATA_WIDTH) *
-                               c_NUM_WORDS / g_SNK_DATA_WIDTH;
-  localparam int c_SRC_WORDS = colibri_utils::maximum(g_SNK_DATA_WIDTH, g_SRC_DATA_WIDTH) *
-                               c_NUM_WORDS / g_SRC_DATA_WIDTH;
-  localparam int c_SNK_EMPTY_W = colibri_types::avst_empty_width(g_SNK_DATA_WIDTH, 8);
-  localparam int c_SRC_EMPTY_W = colibri_types::avst_empty_width(g_SRC_DATA_WIDTH, 8);
-  localparam int c_SIZE_W = colibri_utils::downto_width(
-    colibri_utils::log2ceil(g_MAX_PACKET_BYTES * g_NUM_PACKETS)
+  localparam int c_MAX_WIDTH      = colibri_utils::maximum(g_SNK_DATA_WIDTH, g_SRC_DATA_WIDTH);
+  localparam int c_RATIO          = c_MAX_WIDTH / colibri_utils::minimum(g_SNK_DATA_WIDTH, g_SRC_DATA_WIDTH);
+  localparam int c_MAX_BYTES      = c_MAX_WIDTH / 8;
+  localparam int c_NUM_WORDS      = g_MAX_PACKET_BYTES * g_NUM_PACKETS / c_MAX_BYTES;
+  localparam int c_SNK_PER_WORD   = c_MAX_WIDTH / g_SNK_DATA_WIDTH;
+  localparam int c_SRC_PER_WORD   = c_MAX_WIDTH / g_SRC_DATA_WIDTH;
+  localparam int c_SNK_WORDS      = c_NUM_WORDS * c_SNK_PER_WORD;
+  localparam int c_SRC_WORDS      = c_NUM_WORDS * c_SRC_PER_WORD;
+  localparam bit c_ALIGN_WR       = (c_RATIO > 1) && (g_SRC_DATA_WIDTH > g_SNK_DATA_WIDTH);
+  localparam bit c_ALIGN_RD       = (c_RATIO > 1) && (g_SNK_DATA_WIDTH > g_SRC_DATA_WIDTH);
+  localparam int c_SNK_EMPTY_W    = colibri_types::avst_empty_width(g_SNK_DATA_WIDTH, 8);
+  localparam int c_SRC_EMPTY_W    = colibri_types::avst_empty_width(g_SRC_DATA_WIDTH, 8);
+  localparam int c_SIZE_W         = colibri_utils::downto_width(
+    colibri_utils::log2ceil(g_MAX_PACKET_BYTES * g_NUM_PACKETS + 1)
   );
-  localparam int c_SNK_AW = colibri_utils::downto_width(colibri_utils::log2ceil(c_SNK_WORDS));
-  localparam int c_SRC_AW = colibri_utils::downto_width(colibri_utils::log2ceil(c_SRC_WORDS));
-  localparam int c_PKT_PTR_W = colibri_utils::downto_width(colibri_utils::log2ceil(g_NUM_PACKETS));
-  localparam int c_PIPE_USED_W = colibri_utils::log2ceil(c_LAT_FIFO_WORDS) + 1;
-  localparam int c_KEEP_W = g_SNK_DATA_WIDTH / 8;
+  localparam int c_FREE_W         = colibri_utils::downto_width(
+    colibri_utils::log2ceil(c_NUM_WORDS + 1)
+  );
+  localparam int c_SNK_AW         = colibri_utils::downto_width(colibri_utils::log2ceil(c_SNK_WORDS));
+  localparam int c_SRC_AW         = colibri_utils::downto_width(colibri_utils::log2ceil(c_SRC_WORDS));
+  localparam int c_PKT_PTR_W      = colibri_utils::downto_width(colibri_utils::log2ceil(g_NUM_PACKETS));
+  localparam int c_PIPE_USED_W    = colibri_utils::log2ceil(c_LAT_FIFO_WORDS) + 1;
+  localparam int c_KEEP_W         = g_SNK_DATA_WIDTH / 8;
+
+  function automatic int eop_snk_addr(input int addr);
+    if (!c_ALIGN_WR)
+      return colibri_utils::advance(addr, c_SNK_WORDS - 1);
+    else if (addr < (c_SNK_WORDS - c_RATIO))
+      return c_RATIO * ((addr / c_RATIO) + 1);
+    return 0;
+  endfunction
+
+  function automatic int eop_snk_pad(input int addr);
+    if (!c_ALIGN_WR)
+      return 0;
+    return c_RATIO * ((addr / c_RATIO) + 1) - (addr + 1);
+  endfunction
+
+  function automatic int start_src_addr(input int addr);
+    if (!c_ALIGN_RD)
+      return addr;
+    else if (addr <= (c_SRC_WORDS - c_RATIO))
+      return c_RATIO * colibri_utils::div_ceil(addr, c_RATIO);
+    return 0;
+  endfunction
 
   `COLIBRI_AVST_MASTER_T(avst_snk_t, g_SNK_DATA_WIDTH, c_SNK_EMPTY_W);
   `COLIBRI_AVST_MASTER_T(avst_src_t, g_SRC_DATA_WIDTH, c_SRC_EMPTY_W);
@@ -85,10 +107,7 @@ module packet_cc_ram_fifo #(
     int size;
     int addr;
     int start;
-    int words;
-    logic enable;
     logic size_write;
-    logic [c_SIZE_W-1:0] wrq;
   } snk_sig_t;
 
   typedef struct {
@@ -130,39 +149,23 @@ module packet_cc_ram_fifo #(
   logic rdram_reg;
   logic [g_SRC_DATA_WIDTH-1:0] pipe_data;
   logic pipe_empty;
-  logic pipe_full;
   logic [c_PIPE_USED_W-1:0] pipe_usedw;
 
-  logic size_wrreq_w;
-  logic size_rdreq_w;
-  logic size_wrempty_w;
-  logic size_rdempty_w;
-  logic size_wrfull_w;
-  logic size_rdfull_w;
-  logic size_wrq_valid_w;
-  logic [c_PKT_PTR_W-1:0] size_wrusedw_w;
-  logic [c_PKT_PTR_W-1:0] size_rdusedw_w;
-  logic [c_SIZE_W-1:0] size_data_w;
-  logic [c_SIZE_W-1:0] size_wrq_w;
-  logic [c_SIZE_W-1:0] size_q_w;
+  logic size_wrreq;
+  logic size_rdreq;
+  logic size_rdempty;
+  logic size_wrfull;
+  logic [c_PKT_PTR_W-1:0] size_wrusedw;
+  logic [c_SIZE_W-1:0] size_data;
+  logic [c_SIZE_W-1:0] size_q;
+  logic size_almost_full;
 
-  typedef struct {
-    logic wrreq;
-    logic rdreq;
-    logic wrempty;
-    logic rdempty;
-    logic wrfull;
-    logic rdfull;
-    logic wrq_valid;
-    logic [c_PKT_PTR_W-1:0] wrusedw;
-    logic [c_PKT_PTR_W-1:0] rdusedw;
-    logic [c_SIZE_W-1:0] data;
-    logic [c_SIZE_W-1:0] wrq;
-    logic [c_SIZE_W-1:0] q;
-    logic almost_full;
-  } fifo_t;
+  logic free_wrreq;
+  logic free_rdreq;
+  logic free_rdempty;
+  logic [c_FREE_W-1:0] free_data;
+  logic [c_FREE_W-1:0] free_q;
 
-  fifo_t size;
   snk_sig_t snk_rreg;
   snk_sig_t snk_rcmb;
   src_sig_t src_rreg;
@@ -176,19 +179,7 @@ module packet_cc_ram_fifo #(
   assign drop_in    = snk_drop_i;
   assign skid_drop  = drop_out;
 
-  assign size.wrreq     = size_wrreq_w;
-  assign size.rdreq     = size_rdreq_w;
-  assign size.wrempty   = size_wrempty_w;
-  assign size.rdempty   = size_rdempty_w;
-  assign size.wrfull    = size_wrfull_w;
-  assign size.rdfull    = size_rdfull_w;
-  assign size.wrq_valid = size_wrq_valid_w;
-  assign size.wrusedw   = size_wrusedw_w;
-  assign size.rdusedw   = size_rdusedw_w;
-  assign size.data      = size_data_w;
-  assign size.wrq       = size_wrq_w;
-  assign size.q         = size_q_w;
-  assign size.almost_full = (int'(size_wrusedw_w) < (g_NUM_PACKETS - 2)) ? 1'b0 : 1'b1;
+  assign size_almost_full = (int'(size_wrusedw) < (g_NUM_PACKETS - 2)) ? 1'b0 : 1'b1;
 
   initial begin
     snk_rreg.state      = S_IDLE;
@@ -197,10 +188,7 @@ module packet_cc_ram_fifo #(
     snk_rreg.size       = 0;
     snk_rreg.addr       = 0;
     snk_rreg.start      = 0;
-    snk_rreg.words      = 0;
-    snk_rreg.enable     = 1'b0;
     snk_rreg.size_write = 1'b0;
-    snk_rreg.wrq        = '0;
     src_rreg.state  = SRC_IDLE;
     src_rreg.rdram  = 1'b0;
     src_rreg.rdpipe = 1'b0;
@@ -226,7 +214,6 @@ module packet_cc_ram_fifo #(
     .reset_o(reset_src)
   );
 
-  // src_keep_o is open in the VHDL.
   // verilator lint_off PINMISSING
   skid_buffer #(
     .g_DATA_WIDTH(g_SNK_DATA_WIDTH)
@@ -247,10 +234,7 @@ module packet_cc_ram_fifo #(
     .src_valid_o(skid_valid),
     .src_ready_i(snk_rcmb.ready)
   );
-  // verilator lint_on PINMISSING
 
-  // snk_ready_o and src_valid_o are open in the VHDL.
-  // verilator lint_off PINMISSING
   stream_buffer #(
     .g_DATA_WIDTH(1),
     .g_REGISTER_DATAPATH(1'b0)
@@ -287,6 +271,7 @@ module packet_cc_ram_fifo #(
     rdram_reg <= src_rreg.rdram;
   end
 
+  // verilator lint_off PINCONNECTEMPTY
   fifo #(
     .g_NUM_WORDS(c_LAT_FIFO_WORDS),
     .g_INPUT_WIDTH(g_SRC_DATA_WIDTH),
@@ -300,31 +285,53 @@ module packet_cc_ram_fifo #(
     .q_o(pipe_data),
     .usedw_o(pipe_usedw),
     .empty_o(pipe_empty),
-    .full_o(pipe_full)
+    .full_o()
   );
 
   cc_fifo #(
     .g_NUM_WORDS(g_NUM_PACKETS),
     .g_INPUT_WIDTH(c_SIZE_W),
-    .g_ENABLE_FWFT(1'b1),
-    .g_PEEK_NEXT(1'b1)
+    .g_ENABLE_FWFT(1'b1)
   ) size_fifo_inst (
     .reset_i(reset_i),
     .wrclk_i(snk_clk_i),
     .rdclk_i(src_clk_i),
-    .data_i(size_data_w),
-    .wrreq_i(size_wrreq_w),
-    .rdreq_i(size_rdreq_w),
-    .q_o(size_q_w),
-    .wrusedw_o(size_wrusedw_w),
-    .rdusedw_o(size_rdusedw_w),
-    .wrempty_o(size_wrempty_w),
-    .wrfull_o(size_wrfull_w),
-    .rdempty_o(size_rdempty_w),
-    .rdfull_o(size_rdfull_w),
-    .wrq_o(size_wrq_w),
-    .wrq_valid_o(size_wrq_valid_w)
+    .data_i(size_data),
+    .wrreq_i(size_wrreq),
+    .rdreq_i(size_rdreq),
+    .q_o(size_q),
+    .wrusedw_o(size_wrusedw),
+    .rdusedw_o(),
+    .wrempty_o(),
+    .wrfull_o(size_wrfull),
+    .rdempty_o(size_rdempty),
+    .rdfull_o(),
+    .wrq_o(),
+    .wrq_valid_o()
   );
+
+  cc_fifo #(
+    .g_NUM_WORDS(2 * g_NUM_PACKETS),
+    .g_INPUT_WIDTH(c_FREE_W),
+    .g_ENABLE_FWFT(1'b1)
+  ) free_fifo_inst (
+    .reset_i(reset_i),
+    .wrclk_i(src_clk_i),
+    .rdclk_i(snk_clk_i),
+    .data_i(free_data),
+    .wrreq_i(free_wrreq),
+    .rdreq_i(free_rdreq),
+    .q_o(free_q),
+    .wrusedw_o(),
+    .rdusedw_o(),
+    .wrempty_o(),
+    .wrfull_o(),
+    .rdempty_o(free_rdempty),
+    .rdfull_o(),
+    .wrq_o(),
+    .wrq_valid_o()
+  );
+  // verilator lint_on PINCONNECTEMPTY
 
   always_ff @(posedge snk_clk_i) begin : proc_snk_reg
     snk_rreg <= snk_rcmb;
@@ -336,12 +343,11 @@ module packet_cc_ram_fifo #(
     v_int.ready      = 1'b0;
     v_int.size_write = 1'b0;
 
-    if (size.wrq_valid) begin
-      v_int.wrq    = size.wrq;
-      v_int.words  = int'(colibri_utils::uval#(c_SIZE_W)::div_ceil(size.wrq, g_SNK_DATA_WIDTH / 8));
-      v_int.enable = 1'b1;
-      if (snk_rreg.enable && (snk_rreg.wrq != size.wrq))
-        v_int.level = snk_rreg.level - snk_rreg.words;
+    if (!free_rdempty) begin
+      if (snk_rreg.level >= (int'(free_q) * c_SNK_PER_WORD))
+        v_int.level = snk_rreg.level - (int'(free_q) * c_SNK_PER_WORD);
+      else
+        v_int.level = 0;
     end
 
     case (snk_rreg.state)
@@ -350,23 +356,16 @@ module packet_cc_ram_fifo #(
           if (skid.valid && skid.sop && !skid_drop) begin
             v_int.ready = 1'b1;
             v_int.start = snk_rreg.addr;
-            if (snk_rreg.addr != (c_SNK_WORDS - 1))
-              v_int.addr = snk_rreg.addr + 1;
-            else
-              v_int.addr = 0;
+            v_int.addr  = colibri_utils::advance(snk_rreg.addr, c_SNK_WORDS - 1);
             v_int.level = v_int.level + 1;
             if (!skid.eop) begin
               v_int.size  = g_SNK_DATA_WIDTH / 8;
               v_int.state = S_PACKET;
             end else begin
-              v_int.size = (g_SNK_DATA_WIDTH / 8) - int'(skid.empty);
-              if ((c_RATIO > 1) && (g_SRC_DATA_WIDTH > g_SNK_DATA_WIDTH)) begin
-                if (snk_rreg.addr < (c_SNK_WORDS - c_RATIO))
-                  v_int.addr = c_RATIO * colibri_utils::div_ceil(snk_rreg.addr, c_RATIO);
-                else
-                  v_int.addr = 0;
-              end
-              if (!size.almost_full)
+              v_int.size  = (g_SNK_DATA_WIDTH / 8) - int'(skid.empty);
+              v_int.addr  = eop_snk_addr(snk_rreg.addr);
+              v_int.level = v_int.level + eop_snk_pad(snk_rreg.addr);
+              if (!size_almost_full)
                 v_int.size_write = 1'b1;
               else
                 v_int.state = S_SIZE;
@@ -391,23 +390,16 @@ module packet_cc_ram_fifo #(
               v_int.state = S_DROP;
           end else if (skid.valid) begin
             v_int.ready = 1'b1;
-            if (snk_rreg.addr != (c_SNK_WORDS - 1))
-              v_int.addr = snk_rreg.addr + 1;
-            else
-              v_int.addr = 0;
+            v_int.addr  = colibri_utils::advance(snk_rreg.addr, c_SNK_WORDS - 1);
             v_int.level = v_int.level + 1;
             if (!skid.eop) begin
               v_int.size  = snk_rreg.size + (g_SNK_DATA_WIDTH / 8);
               v_int.state = S_PACKET;
             end else begin
-              v_int.size = snk_rreg.size + (g_SNK_DATA_WIDTH / 8) - int'(skid.empty);
-              if ((c_RATIO > 1) && (g_SRC_DATA_WIDTH > g_SNK_DATA_WIDTH)) begin
-                if (snk_rreg.addr < (c_SNK_WORDS - c_RATIO))
-                  v_int.addr = c_RATIO * ((snk_rreg.addr / c_RATIO) + 1);
-                else
-                  v_int.addr = 0;
-              end
-              if (!size.wrfull) begin
+              v_int.size  = snk_rreg.size + (g_SNK_DATA_WIDTH / 8) - int'(skid.empty);
+              v_int.addr  = eop_snk_addr(snk_rreg.addr);
+              v_int.level = v_int.level + eop_snk_pad(snk_rreg.addr);
+              if (!size_wrfull) begin
                 v_int.size_write = 1'b1;
                 v_int.state      = S_IDLE;
               end else begin
@@ -416,7 +408,8 @@ module packet_cc_ram_fifo #(
             end
           end
         end else begin
-          if (size.wrempty) begin
+          // Single packet too big for storage (DROP).
+          if ((snk_rreg.size / (g_SNK_DATA_WIDTH / 8)) == snk_rreg.level) begin
             v_int.addr  = snk_rreg.start;
             v_int.level = v_int.level - (snk_rreg.size * 8) / g_SNK_DATA_WIDTH;
             if (skid.eop)
@@ -428,7 +421,7 @@ module packet_cc_ram_fifo #(
       end
 
       S_SIZE: begin
-        if (!size.wrfull) begin
+        if (!size_wrfull) begin
           v_int.size_write = 1'b1;
           v_int.state      = S_IDLE;
         end
@@ -451,20 +444,17 @@ module packet_cc_ram_fifo #(
       v_int.size       = 0;
       v_int.addr       = 0;
       v_int.start      = 0;
-      v_int.words      = 0;
-      v_int.enable     = 1'b0;
       v_int.size_write = 1'b0;
-      v_int.wrq        = '0;
     end
 
     snk_rcmb = v_int;
   end
 
-  assign ram_wren     = skid.valid & snk_rcmb.ready;
-  assign ram_wraddr   = c_SNK_AW'(snk_rreg.addr);
-  assign ram_wrdata   = skid.data;
-  assign size_wrreq_w = snk_rreg.size_write;
-  assign size_data_w  = c_SIZE_W'(snk_rreg.size);
+  assign ram_wren   = skid.valid & snk_rcmb.ready;
+  assign ram_wraddr = c_SNK_AW'(snk_rreg.addr);
+  assign ram_wrdata = skid.data;
+  assign size_wrreq = snk_rreg.size_write;
+  assign size_data  = c_SIZE_W'(snk_rreg.size);
 
   always_comb begin : proc_read_fsm
     src_sig_t v_int;
@@ -478,31 +468,22 @@ module packet_cc_ram_fifo #(
 
     case (src_rreg.state)
       SRC_IDLE: begin
-        if (!size.rdempty && !v_int.avst.valid) begin
-          v_int.size   = int'(size.q);
-          v_int.words  = int'(colibri_utils::uval#(c_SIZE_W)::div_ceil(size.q, g_SRC_DATA_WIDTH / 8));
+        if (!size_rdempty && !v_int.avst.valid) begin
+          v_int.size   = int'(size_q);
+          v_int.words  = int'(colibri_utils::uval#(c_SIZE_W)::div_ceil(size_q, g_SRC_DATA_WIDTH / 8));
           v_int.rdcnt  = 0;
           v_int.outcnt = 0;
-          if ((c_RATIO > 1) && (g_SNK_DATA_WIDTH > g_SRC_DATA_WIDTH)) begin
-            if (src_rreg.addr <= (c_SRC_WORDS - c_RATIO))
-              v_int.addr = c_RATIO * colibri_utils::div_ceil(src_rreg.addr, c_RATIO);
-            else
-              v_int.addr = 0;
-          end
-          v_int.state = SRC_PACKET;
+          v_int.addr   = start_src_addr(src_rreg.addr);
+          v_int.empty  = (g_SRC_DATA_WIDTH / 8) * v_int.words - v_int.size;
+          v_int.state  = SRC_PACKET;
         end
       end
 
       SRC_PACKET: begin
         if (int'(pipe_usedw) < (c_LAT_FIFO_WORDS / 2)) begin
-          if (v_int.rdcnt == 0)
-            v_int.empty = (g_SRC_DATA_WIDTH / 8) * src_rreg.words - src_rreg.size;
           if (src_rreg.rdcnt < src_rreg.words) begin
             v_int.rdram = 1'b1;
-            if (src_rreg.addr < (c_SRC_WORDS - 1))
-              v_int.addr = src_rreg.addr + 1;
-            else
-              v_int.addr = 0;
+            v_int.addr  = colibri_utils::advance(src_rreg.addr, c_SRC_WORDS - 1);
             v_int.rdcnt = src_rreg.rdcnt + 1;
             if (src_rreg.rdcnt == (src_rreg.words - 1))
               v_int.rdsize = 1'b1;
@@ -529,8 +510,6 @@ module packet_cc_ram_fifo #(
       end
     endcase
 
-    // Each VUnit test elaborates from a cleared read side. Reset does the
-    // same so back-to-back scenarios start at address 0 with valid low.
     if (reset_src) begin
       v_int.state  = SRC_IDLE;
       v_int.rdram  = 1'b0;
@@ -554,7 +533,10 @@ module packet_cc_ram_fifo #(
 
   assign ram_rdaddr  = c_SRC_AW'(src_rreg.addr);
   assign ram_rden    = src_rcmb.rdram;
-  assign size_rdreq_w = src_rreg.rdsize;
+  assign size_rdreq  = src_rreg.rdsize;
+  assign free_wrreq  = src_rreg.rdsize;
+  assign free_data   = c_FREE_W'(colibri_utils::div_ceil(src_rreg.size, c_MAX_BYTES));
+  assign free_rdreq  = ~free_rdempty;
   assign src_sop_o   = src_rreg.avst.sop;
   assign src_eop_o   = src_rreg.avst.eop;
   assign src_data_o  = src_rreg.avst.data;
@@ -563,4 +545,3 @@ module packet_cc_ram_fifo #(
   assign src_valid_o = src_rreg.avst.valid;
 
 endmodule
-// verilator lint_on MULTITOP

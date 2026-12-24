@@ -18,9 +18,11 @@ package Colibri_Common_debouncer {
     }
     part def debouncer {
         doc /* Structural contract for the SystemVerilog module. RTL follows this part. */
+        attribute g_WIDTH : Integer = 1;
         attribute g_RESET_VAL : Boolean = false;
-        attribute g_DEBOUNCE_TIME : String = "10ms";
         attribute g_CLOCK_PERIOD : String = "10ns";
+        attribute g_DEBOUNCE_TIME : String = "10ms";
+        attribute g_DEBOUNCE_RATIO : Integer = 0;
 
         in item clk_i;
         in item reset_i;

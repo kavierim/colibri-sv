@@ -13,8 +13,9 @@
 
 // verilator lint_off MULTITOP
 module deinterleaver #(
-  parameter int unsigned g_NUM_OUTPUTS = 3,
-  parameter int unsigned g_DATA_WIDTH  = 32,
+  parameter int unsigned g_NUM_OUTPUTS       = 3,
+  parameter int unsigned g_DATA_WIDTH        = 32,
+  parameter bit          g_REGISTER_DATAPATH = 1'b0,
   localparam int c_DATA_W  = int'(g_DATA_WIDTH),
   localparam int c_CH_W    = colibri_utils::downto_width(colibri_utils::log2ceil(int'(g_NUM_OUTPUTS))),
   localparam int c_EMPTY_W = colibri_types::avst_empty_width(c_DATA_W, 8)
@@ -36,62 +37,53 @@ module deinterleaver #(
   output logic [c_EMPTY_W-1:0]         src_empty_o [g_NUM_OUTPUTS-1:0]
 );
 
-  localparam int c_PIPE_W      = c_DATA_W + c_CH_W;
-  localparam int c_PIPE_KEEP_W = colibri_utils::downto_width(c_PIPE_W / 8);
+  `COLIBRI_AVST_MASTER_T(avst_m_t, c_DATA_W, c_EMPTY_W);
 
-  logic                     int_sop;
-  logic                     int_eop;
-  logic                     int_valid;
-  logic                     int_ready;
-  logic [c_PIPE_W-1:0]      int_data;
-  logic [c_EMPTY_W-1:0]     int_empty;
-  logic [c_PIPE_KEEP_W-1:0] snk_keep_tie;
-  // VHDL leaves pipeline_buffer.src_keep_o open.
-  // verilator lint_off UNUSEDSIGNAL
-  logic [c_PIPE_KEEP_W-1:0] src_keep_unused;
-  // verilator lint_on UNUSEDSIGNAL
+  typedef struct packed {
+    avst_m_t            avst;
+    logic [c_CH_W-1:0]  channel;
+  } buf_t;
 
-  assign snk_keep_tie = '0;
+  localparam int c_BUF_W = $bits(buf_t);
 
-  pipeline_buffer #(
-    .g_DATA_WIDTH (c_PIPE_W)
-  ) pipeline_buffer_inst (
-    .clk_i       (clk_i),
+  logic [c_BUF_W-1:0] pipe_vec;
+  buf_t pipe;
+  logic int_ready;
+
+  // Flat vector with stream_buffer avoids Verilator 5.020 struct-param bugs.
+  // verilator lint_off PINCONNECTEMPTY
+  stream_buffer #(
+    .g_DATA_WIDTH        (c_BUF_W),
+    .g_REGISTER_DATAPATH (g_REGISTER_DATAPATH)
+  ) stream_buf_inst (
     .reset_i     (reset_i),
-    .snk_data_i  ({snk_channel_i, snk_data_i}),
-    .snk_empty_i (snk_empty_i),
-    .snk_keep_i  (snk_keep_tie),
-    .snk_sop_i   (snk_sop_i),
-    .snk_eop_i   (snk_eop_i),
+    .clk_i       (clk_i),
+    .snk_data_i  ({snk_data_i, snk_empty_i, snk_sop_i, snk_eop_i, snk_valid_i, snk_channel_i}),
     .snk_valid_i (snk_valid_i),
     .snk_ready_o (snk_ready_o),
-    .src_data_o  (int_data),
-    .src_empty_o (int_empty),
-    .src_keep_o  (src_keep_unused),
-    .src_sop_o   (int_sop),
-    .src_eop_o   (int_eop),
-    .src_valid_o (int_valid),
-    .src_ready_i (int_ready)
+    .src_data_o  (pipe_vec),
+    .src_ready_i (int_ready),
+    .src_valid_o ()
   );
+  // verilator lint_on PINCONNECTEMPTY
+
+  assign pipe = buf_t'(pipe_vec);
 
   // Constant output index. A variable write of src_data_o is dropped
   // by Verilator 5.020.
-  logic [c_CH_W-1:0] int_channel;
-  assign int_channel = int_data[c_PIPE_W-1 -: c_CH_W];
-
   for (genvar gi = 0; gi < g_NUM_OUTPUTS; gi++) begin : gen_out
-    wire hit = int_valid && (int_channel == c_CH_W'(gi));
-    assign src_sop_o[gi]   = hit && int_sop;
-    assign src_eop_o[gi]   = hit && int_eop;
+    wire hit = pipe.avst.valid && (pipe.channel == c_CH_W'(gi));
+    assign src_sop_o[gi]   = hit && pipe.avst.sop;
+    assign src_eop_o[gi]   = hit && pipe.avst.eop;
     assign src_valid_o[gi] = hit;
-    assign src_data_o[gi]  = int_data[c_DATA_W-1:0];
-    assign src_empty_o[gi] = int_empty;
+    assign src_data_o[gi]  = pipe.avst.data;
+    assign src_empty_o[gi] = pipe.avst.empty;
   end
 
   always_comb begin : proc_ready
     int_ready = 1'b0;
     for (int i = 0; i < g_NUM_OUTPUTS; i++) begin
-      if (int_channel == c_CH_W'(i))
+      if (pipe.channel == c_CH_W'(i))
         int_ready = src_ready_i[i];
     end
   end

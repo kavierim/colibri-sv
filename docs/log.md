@@ -1,5 +1,12 @@
 # Bundle changelog
 
+## 2026-12-24
+
+- Synced `colibri_sv` with upstream `colibri` commit `9bbe4538f2e6562212690cea3fa73ddb61c6adaa` (Release `2026.10` + `pulse_stretcher` + FV updates).
+- Added 9 new RTL modules (`pulse_stretcher`, `synchro_stream`, `packetizer`, `ram_fifo_ctrl`, `fifo_pump`, `muxed_ram_fifo`, `packet_demux`, `aurora_opt_rx`, `channel_bond_opt`), matching `sysml/parts/`, module doc pages, domain index entries, self-checking TBs, and `fv/common/pulse_stretcher_sva.sv`.
+- Updated 15 existing RTL modules (`debouncer`, `stream_buffer`, `synchro_reset`, `utils`, `crc`, `fifo`, `frequency_counter`, `mmap_fifo_tx`, `stream_to_wbm`, `avst_ram_read`, `interleaver`, `deinterleaver`, `cc_ram_fifo`, `packet_cc_fifo`, `packet_cc_ram_fifo`, `packet_fifo`, `cc_gearbox_up`, `aurora_rx`) and regenerated `colibri.f`, `Bender.yml`, `colibri.core`.
+- Mapped VHDL-2008 generic functions in `packetizer` (`snk_header_match_i`) and `packet_demux` (`pipe_hdr_o`/`sel_i`) to synthesizable ports.
+
 ## 2026-09-30
 
 - README rewritten for public search visibility (keyword-led H1/overview, Quickstart with Verilator / `uv` model / Yosys synth paths); CI badges and ASIC synth exceptions unchanged.

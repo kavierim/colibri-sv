@@ -10,6 +10,9 @@
 // Converts a full duplex stream into a Wishbone.B4 master.
 // 0x01 sets the address, 0x02 is a read, 0x03 is a write, 0x00 is NOP.
 // Replies use the last command plus 0x10 in the high nibble.
+// The address is cleared after every access: send 0x01 before each read or write.
+// wb_stb_o is high for one clock cycle per access, wb_cyc_o until wb_ack_i.
+// There is no timeout and wb_err_i is not used: every address has to be acknowledged.
 
 `timescale 1ns/1ps
 

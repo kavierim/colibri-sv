@@ -180,21 +180,23 @@ module crc #(
 
   always_comb begin : proc_fsm
     sig_t v_int;
+    logic [c_CRC_WIDTH-1:0] v_state;
     v_int = rreg;
+    v_state = '0;
 
     if (rreg.avst.valid && src_ready_i) begin
       v_int.avst = avst_clear();
       v_int.crc  = '0;
-      if (rreg.avst.eop)
-        v_int.crcset[c_CRC_WIDTH-1:0] = g_INIT_VAL;
     end
 
     v_int.ready = ~v_int.avst.valid;
 
     if (v_int.ready && skid.valid) begin
       v_int.avst = skid;
+      // A new packet always starts from g_INIT_VAL.
+      v_state = skid.sop ? g_INIT_VAL : rreg.crcset[c_CRC_WIDTH-1:0];
       for (int i = 0; i < c_CRC_OUT_WIDTH; i++) begin
-        v_int.crcset[i] = ^({rreg.crcset[c_CRC_WIDTH-1:0], skid.data} & eqset[i]);
+        v_int.crcset[i] = ^({v_state, skid.data} & eqset[i]);
       end
       if (skid.eop) begin
         v_int.crc = v_int.crcset[(c_CRC_WIDTH * (int'(skid.empty) + 1) - 1) -: c_CRC_WIDTH];

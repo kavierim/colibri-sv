@@ -20,6 +20,8 @@ package Colibri_Proto_Aurora_64b66b_aurora_rx {
         attribute g_GBX_BUF_SIZE : String = "colibri_aurora_const::c_AURORA_ENC_WIDTH * 16";
         attribute g_DISABLE_DESCRAMBLER : Boolean = false;
         attribute g_USE_OPTIMIZED_GBX : Boolean = true;
+        attribute g_SH_INVALID_CNT_MAX : Integer = 16;
+        attribute g_ELASTIC_FIFO : Boolean = true;
 
         in item snk_clk_i;
         in item src_clk_i;
