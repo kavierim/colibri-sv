@@ -33,4 +33,4 @@ SHALL prose belongs in `# Requirements` only: anchor, `## REQ-<MODULE>-<NNN>`, o
 10. **# Agent notes**
 11. **# Related**
 
-Link using bundle-root paths: `[counter](/modules/common/counter.md)`.
+Link using relative paths (e.g. from `docs/`): `[counter](modules/common/counter.md)`.

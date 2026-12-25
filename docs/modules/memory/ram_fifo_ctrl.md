@@ -37,5 +37,5 @@ See `src/memory/cc_ram_fifo.sv` and `src/memory/muxed_ram_fifo.sv`.
 - Edit `sysml/parts/memory/ram_fifo_ctrl.sysml` before RTL.
 
 # Related
-- [cc_ram_fifo](/modules/memory/cc_ram_fifo.md)
-- [muxed_ram_fifo](/modules/memory/muxed_ram_fifo.md)
+- [cc_ram_fifo](cc_ram_fifo.md)
+- [muxed_ram_fifo](muxed_ram_fifo.md)

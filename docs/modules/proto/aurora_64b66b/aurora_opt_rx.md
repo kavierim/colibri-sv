@@ -34,5 +34,5 @@ Matches `aurora_rx` pipeline (`cc_gearbox_up` -> `descrambler`/`meta_buffer` -> 
 - Edit `sysml/parts/proto/aurora_64b66b/optimized/aurora_opt_rx.sysml` before RTL.
 
 # Related
-- [aurora_rx](/modules/proto/aurora_64b66b/aurora_rx.md)
-- [channel_bond_opt](/modules/proto/aurora_64b66b/channel_bond_opt.md)
+- [aurora_rx](aurora_rx.md)
+- [channel_bond_opt](channel_bond_opt.md)

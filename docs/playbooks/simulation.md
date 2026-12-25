@@ -6,7 +6,7 @@ tags: [playbook, verilator, simulation]
 status: draft
 sources:
   - id: upstream
-    resource: https://gitlab.com/colibri-cern/colibri/-/tree/3fa784121ccea86d9e65b2e0dc08d2a3327f5f2f
+    resource: https://gitlab.com/colibri-cern/colibri/-/tree/9bbe4538f2e6562212690cea3fa73ddb61c6adaa
     title: Upstream VHDL at pin commit
 ---
 # Requirements
@@ -51,4 +51,7 @@ Bound checkers under `fv/` are selected per testbench by `run_all.sh`, not by th
 
 - [getting-started](getting-started.md)
 - [package-managers](package-managers.md)
+- [formal](formal.md) — SymbiYosys (`sby`) k-induction + cover proofs
+- [ppa](ppa.md) — Lattice ECP5 OOC PPA benchmarks
+- [`examples/cocotb/`](../../examples/cocotb/test_pulse_stretcher.py) — minimal `cocotb` 2.x + Verilator example
 - Module pages list per-module testbenches under **Verification**.

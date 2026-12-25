@@ -36,6 +36,9 @@ theme:
 plugins:
   - search
 
+hooks:
+  - tools/mkdocs_hooks.py
+
 markdown_extensions:
   - admonition
   - tables
@@ -48,10 +51,10 @@ markdown_extensions:
           class: mermaid
           format: !!python/name:pymdownx.superfences.fence_code_format
 
-# Warn only; existing docs/ pages contain a few relative links to repo-root RTL files.
+# Out-of-docs/ links are rewritten to GitHub blob/tree URLs by tools/mkdocs_hooks.py.
 validation:
   nav:
     omitted_files: info
   links:
-    not_found: info
+    not_found: warn
     unrecognized_links: info

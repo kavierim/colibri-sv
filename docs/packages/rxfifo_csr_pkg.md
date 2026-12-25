@@ -7,7 +7,7 @@ status: draft
 resource: src/misc/mmap_fifo/vhdl_if/rxfifo_csr_pkg.sv
 sources:
   - id: upstream
-    resource: https://gitlab.com/colibri-cern/colibri/-/tree/3fa784121ccea86d9e65b2e0dc08d2a3327f5f2f
+    resource: https://gitlab.com/colibri-cern/colibri/-/tree/9bbe4538f2e6562212690cea3fa73ddb61c6adaa
     title: Upstream VHDL at pin commit
 ---
 

@@ -37,4 +37,4 @@ See `sim/packet/packet_demux_tb.sv`.
 - Edit `sysml/parts/packet/packet_demux.sysml` before RTL.
 
 # Related
-- [deinterleaver](/modules/packet/deinterleaver.md)
+- [deinterleaver](deinterleaver.md)

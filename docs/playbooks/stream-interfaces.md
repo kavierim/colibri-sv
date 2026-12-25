@@ -6,7 +6,7 @@ tags: [playbook, interface:avst, interface:axis]
 status: draft
 sources:
   - id: upstream
-    resource: https://gitlab.com/colibri-cern/colibri/-/tree/3fa784121ccea86d9e65b2e0dc08d2a3327f5f2f
+    resource: https://gitlab.com/colibri-cern/colibri/-/tree/9bbe4538f2e6562212690cea3fa73ddb61c6adaa
     title: Upstream VHDL at pin commit
 ---
 # Types

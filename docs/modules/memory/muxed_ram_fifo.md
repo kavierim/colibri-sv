@@ -37,5 +37,5 @@ See `sim/memory/muxed_ram_fifo_tb.sv`.
 - Edit `sysml/parts/memory/muxed_ram_fifo.sysml` before RTL.
 
 # Related
-- [ram_fifo_ctrl](/modules/memory/ram_fifo_ctrl.md)
-- [channel_bond_opt](/modules/proto/aurora_64b66b/channel_bond_opt.md)
+- [ram_fifo_ctrl](ram_fifo_ctrl.md)
+- [channel_bond_opt](../proto/aurora_64b66b/channel_bond_opt.md)

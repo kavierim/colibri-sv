@@ -43,4 +43,4 @@ fifo_pump #(.g_NUM_WORDS(4), .g_DATA_WIDTH(16), .g_RAM_WIDTH(6)) u_fifo_pump (
 - Edit `sysml/parts/memory/fifo_pump.sysml` before RTL.
 
 # Related
-- [fifo](/modules/memory/fifo.md)
+- [fifo](fifo.md)

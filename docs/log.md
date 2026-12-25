@@ -1,5 +1,9 @@
 # Bundle changelog
 
+## 2026-12-25
+
+- Docs & GitHub Pages audit: added `tools/mkdocs_hooks.py` (rewrites out-of-`docs/` links to GitHub `blob`/`tree` URLs at MkDocs build time while keeping local relative links intact), fixed broken Markdown table in `docs/modules/index.md`, updated upstream pin links in `docs/{playbooks,packages,reference}/` to `9bbe4538f2e6562212690cea3fa73ddb61c6adaa`, and cross-linked `formal.md`, `ppa.md`, and `examples/cocotb/` from `docs/playbooks/simulation.md`.
+
 ## 2026-12-24
 
 - Added SymbiYosys (`sby` + `smtbmc yices`) formal proofs (`fv/formal/{pulse_stretcher,edge_detect,arbiter,fifo}.sby`, **4/4 PASS** k-induction `prove` + `cover`), runner `tools/run_formal.sh`, CI `.github/workflows/formal.yml`, and playbook [formal](playbooks/formal.md).

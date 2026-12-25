@@ -34,5 +34,5 @@ Same bonding FSM as `channel_bond`, backed by `muxed_ram_fifo`.
 - Edit `sysml/parts/proto/aurora_64b66b/optimized/channel_bond_opt.sysml` before RTL.
 
 # Related
-- [channel_bond](/modules/proto/aurora_64b66b/channel_bond.md)
-- [muxed_ram_fifo](/modules/memory/muxed_ram_fifo.md)
+- [channel_bond](channel_bond.md)
+- [muxed_ram_fifo](../../memory/muxed_ram_fifo.md)
