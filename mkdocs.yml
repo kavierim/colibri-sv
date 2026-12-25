@@ -27,6 +27,7 @@ theme:
         icon: material/brightness-4
         name: Switch to light mode
   features:
+    - navigation.indexes
     - navigation.sections
     - navigation.top
     - content.code.copy
@@ -51,10 +52,167 @@ markdown_extensions:
           class: mermaid
           format: !!python/name:pymdownx.superfences.fence_code_format
 
+nav:
+  - Home: index.md
+  - Playbooks:
+      - playbooks/index.md
+      - Getting started: playbooks/getting-started.md
+      - Package managers: playbooks/package-managers.md
+      - Simulation: playbooks/simulation.md
+      - Stream interfaces: playbooks/stream-interfaces.md
+      - Typical datapaths: playbooks/typical-datapaths.md
+      - ASIC synthesis smoke: playbooks/asic-synth.md
+      - ECP5 PPA benchmarks: playbooks/ppa.md
+      - Formal verification: playbooks/formal.md
+      - Behavioral models: playbooks/model.md
+      - SysML v2: playbooks/sysml.md
+      - Agent workflow: playbooks/agent-workflow.md
+  - Modules:
+      - modules/index.md
+      - Common:
+          - modules/common/index.md
+          - comparator: modules/common/comparator.md
+          - counter: modules/common/counter.md
+          - debouncer: modules/common/debouncer.md
+          - edge_detect: modules/common/edge_detect.md
+          - pipeline_buffer: modules/common/pipeline_buffer.md
+          - pulse_stretcher: modules/common/pulse_stretcher.md
+          - skid_buffer: modules/common/skid_buffer.md
+          - stream_buffer: modules/common/stream_buffer.md
+          - stream_buffer_generic: modules/common/stream_buffer_generic.md
+          - synchro: modules/common/synchro.md
+          - synchro_generic: modules/common/synchro_generic.md
+          - synchro_handshake: modules/common/synchro_handshake.md
+          - synchro_pulse: modules/common/synchro_pulse.md
+          - synchro_reset: modules/common/synchro_reset.md
+          - synchro_stream: modules/common/synchro_stream.md
+      - Comms:
+          - modules/comms/index.md
+          - bert: modules/comms/bert.md
+          - bit_shifter: modules/comms/bit_shifter.md
+          - cc_gearbox: modules/comms/cc_gearbox.md
+          - crc: modules/comms/crc.md
+          - descrambler: modules/comms/descrambler.md
+          - gearbox: modules/comms/gearbox.md
+          - packetizer: modules/comms/packetizer.md
+          - scrambler: modules/comms/scrambler.md
+          - slip_buffer: modules/comms/slip_buffer.md
+      - Endec:
+          - modules/endec/index.md
+          - decode_8b10b: modules/endec/decode_8b10b.md
+          - encode_8b10b: modules/endec/encode_8b10b.md
+          - rle_decode: modules/endec/rle_decode.md
+          - rle_encode: modules/endec/rle_encode.md
+      - Interfaces:
+          - modules/interfaces/index.md
+          - avst_cdc: modules/interfaces/avst_cdc.md
+          - avst_fifo: modules/interfaces/avst_fifo.md
+          - avst_ram_read: modules/interfaces/avst_ram_read.md
+          - avst_ram_read_unaligned: modules/interfaces/avst_ram_read_unaligned.md
+          - avst_ram_write: modules/interfaces/avst_ram_write.md
+          - avst_ram_write_unaligned: modules/interfaces/avst_ram_write_unaligned.md
+          - avst_to_axis: modules/interfaces/avst_to_axis.md
+          - avst_width_converter: modules/interfaces/avst_width_converter.md
+          - axis_to_avst: modules/interfaces/axis_to_avst.md
+          - wb_ram: modules/interfaces/wb_ram.md
+      - IO:
+          - modules/io/index.md
+          - i2c_controller: modules/io/i2c_controller.md
+          - jtag_serdes: modules/io/jtag_serdes.md
+          - spi_master: modules/io/spi_master.md
+          - spi_slave: modules/io/spi_slave.md
+          - uart: modules/io/uart.md
+          - uart_rx: modules/io/uart_rx.md
+          - uart_tx: modules/io/uart_tx.md
+      - Memory:
+          - modules/memory/index.md
+          - bicam: modules/memory/bicam.md
+          - cc_fifo: modules/memory/cc_fifo.md
+          - cc_ram_fifo: modules/memory/cc_ram_fifo.md
+          - fifo: modules/memory/fifo.md
+          - fifo_pump: modules/memory/fifo_pump.md
+          - muxed_ram_fifo: modules/memory/muxed_ram_fifo.md
+          - packet_cc_fifo: modules/memory/packet_cc_fifo.md
+          - packet_cc_ram_fifo: modules/memory/packet_cc_ram_fifo.md
+          - packet_fifo: modules/memory/packet_fifo.md
+          - ram: modules/memory/ram.md
+          - ram_fifo_ctrl: modules/memory/ram_fifo_ctrl.md
+          - ring_buffer: modules/memory/ring_buffer.md
+          - rom: modules/memory/rom.md
+          - simple_dpram: modules/memory/simple_dpram.md
+          - simple_dpram_altera: modules/memory/simple_dpram_altera.md
+          - simple_dpram_be: modules/memory/simple_dpram_be.md
+          - simple_dpram_xilinx: modules/memory/simple_dpram_xilinx.md
+          - true_dpram: modules/memory/true_dpram.md
+          - true_dpram_altera: modules/memory/true_dpram_altera.md
+          - true_dpram_xilinx: modules/memory/true_dpram_xilinx.md
+      - Misc:
+          - modules/misc/index.md
+          - be_add_lead: modules/misc/be_add_lead.md
+          - be_add_trail: modules/misc/be_add_trail.md
+          - be_remove_lead: modules/misc/be_remove_lead.md
+          - be_remove_trail: modules/misc/be_remove_trail.md
+          - frequency_counter: modules/misc/frequency_counter.md
+          - heartbeat: modules/misc/heartbeat.md
+          - mmap_fifo: modules/misc/mmap_fifo.md
+          - mmap_fifo_csr: modules/misc/mmap_fifo_csr.md
+          - mmap_fifo_rx: modules/misc/mmap_fifo_rx.md
+          - mmap_fifo_tx: modules/misc/mmap_fifo_tx.md
+          - powerup_reset: modules/misc/powerup_reset.md
+          - rxfifo_csr: modules/misc/rxfifo_csr.md
+          - stream_to_wbm: modules/misc/stream_to_wbm.md
+          - txfifo_csr: modules/misc/txfifo_csr.md
+      - Packet:
+          - modules/packet/index.md
+          - broadcaster: modules/packet/broadcaster.md
+          - deinterleaver: modules/packet/deinterleaver.md
+          - header_add: modules/packet/header_add.md
+          - header_remove: modules/packet/header_remove.md
+          - interleaver: modules/packet/interleaver.md
+          - packet_delay: modules/packet/packet_delay.md
+          - packet_demux: modules/packet/packet_demux.md
+          - packet_join: modules/packet/packet_join.md
+      - Pipes:
+          - modules/pipes/index.md
+          - arbiter: modules/pipes/arbiter.md
+      - Aurora 64b/66b:
+          - modules/proto/aurora_64b66b/index.md
+          - aurora_opt_rx: modules/proto/aurora_64b66b/aurora_opt_rx.md
+          - aurora_rx: modules/proto/aurora_64b66b/aurora_rx.md
+          - aurora_st_decoder: modules/proto/aurora_64b66b/aurora_st_decoder.md
+          - aurora_st_encoder: modules/proto/aurora_64b66b/aurora_st_encoder.md
+          - aurora_tx: modules/proto/aurora_64b66b/aurora_tx.md
+          - block_sync_fsm: modules/proto/aurora_64b66b/block_sync_fsm.md
+          - cc_gearbox_up: modules/proto/aurora_64b66b/cc_gearbox_up.md
+          - channel_bond: modules/proto/aurora_64b66b/channel_bond.md
+          - channel_bond_opt: modules/proto/aurora_64b66b/channel_bond_opt.md
+          - gearbox_up: modules/proto/aurora_64b66b/gearbox_up.md
+          - meta_buffer: modules/proto/aurora_64b66b/meta_buffer.md
+  - Packages:
+      - packages/index.md
+      - colibri_aurora_const: packages/colibri_aurora_const.md
+      - colibri_binaryio: packages/colibri_binaryio.md
+      - colibri_common_8b10b: packages/colibri_common_8b10b.md
+      - colibri_encoders: packages/colibri_encoders.md
+      - colibri_mem: packages/colibri_mem.md
+      - colibri_poly: packages/colibri_poly.md
+      - colibri_types: packages/colibri_types.md
+      - colibri_utils: packages/colibri_utils.md
+      - mmap_fifo_csr_pkg: packages/mmap_fifo_csr_pkg.md
+      - reg_utils: packages/reg_utils.md
+      - rxfifo_csr_pkg: packages/rxfifo_csr_pkg.md
+      - txfifo_csr_pkg: packages/txfifo_csr_pkg.md
+  - Reference:
+      - reference/index.md
+      - Conventions: reference/conventions.md
+      - Requirement IDs & OKF: reference/req-okf-reconciliation.md
+      - Module template: MODULE_TEMPLATE.md
+      - Changelog: log.md
+
 # Out-of-docs/ links are rewritten to GitHub blob/tree URLs by tools/mkdocs_hooks.py.
 validation:
   nav:
-    omitted_files: info
+    omitted_files: warn
   links:
     not_found: warn
     unrecognized_links: info
