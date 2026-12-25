@@ -10,3 +10,5 @@ __pycache__/
 .venv/
 .pytest_cache/
 build/
+sim_build/
+results.xml

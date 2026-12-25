@@ -7,7 +7,7 @@ package:
   name: colibri-sv
   authors:
     - "Kari Vierimaa"
-  version: 0.2.0
+  version: 0.2.1
   description: SystemVerilog port of CERN colibri for Verilator and FPGA/ASIC flows
 
 dependencies: {}

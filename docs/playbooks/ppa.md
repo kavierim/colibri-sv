@@ -23,6 +23,8 @@ Pass `--no-pnr` for synthesis-only counts or `--freq <MHz>` to change the target
 | `arbiter` | g_NUM_INPUTS=4 | 31 | 8 | 0 | 207.9 | 232.4 |
 | `crc` | defaults | 884 | 156 | 0 | 93.3 | 80.8 |
 | `fifo` | g_NUM_WORDS=4, 8b | 237 | 104 | 0 | 145.6 | 136.3 |
+| `fifo` | 1024x32b (LUT RAM) | 2353 | 128 | 0 | 69.6 | — |
+| `cc_ram_fifo` | 1024x32b (BRAM) | 224 | 128 | 2 | 86.9 | — |
 | `cc_fifo` | defaults | 94 | 90 | 0 | 106.6 | 113.4 |
 | `packetizer` | defaults | 123 | 85 | 0 | 99.9 | 102.4 |
 | `interleaver` | 3x32b, REG=0 | 313 | 156 | 0 | 109.0 | 76.9 |
@@ -30,4 +32,4 @@ Pass `--no-pnr` for synthesis-only counts or `--freq <MHz>` to change the target
 | `deinterleaver` | 3x32b | 76 | 40 | 0 | 232.6 | 85.3 |
 | `packet_demux` | defaults | 137 | 49 | 0 | 190.9 | 87.1 |
 
-`LUT4` counts Yosys `LUT4` cells (carry `CCU2C` cells excluded); `Core Fmax` is the minimum routed clock frequency reported by `nextpnr-ecp5`. The `629.3 MHz` ceiling on `pulse_stretcher` is the ECP5 wrapper shift-register FF-to-FF limit. Shallow default FIFOs map to flip-flops rather than DP16KD EBR.
+`LUT4` counts Yosys `LUT4` cells (carry `CCU2C` cells excluded); `Core Fmax` is the minimum routed clock frequency reported by `nextpnr-ecp5`. The `629.3 MHz` ceiling on `pulse_stretcher` is the ECP5 wrapper shift-register FF-to-FF limit. Deep `fifo` stays in LUT RAM due to write-through bypass, while `cc_ram_fifo` (`simple_dpram`-backed) infers **2 × `DP16KD`** (10.5× fewer LUT4s).

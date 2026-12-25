@@ -8,6 +8,24 @@ Ancillary repository file (not Covered Source). RTL is under CERN-OHL-W; see NOT
 
 Release notes for [colibri-sv](https://github.com/kavierim/colibri-sv). Version numbers track this port, not the upstream CERN colibri VHDL library.
 
+## [0.2.1] - 2026-12-25
+
+Verification, PPA, and CI polish on top of `v0.2.0`.
+
+### Added
+
+- SymbiYosys (`sby` + `smtbmc yices`) formal proofs (`fv/formal/{pulse_stretcher,edge_detect,arbiter,fifo}.sby`, **4/4 PASS** k-induction `prove` + `cover`), runner `tools/run_formal.sh`, and CI `.github/workflows/formal.yml`.
+- Lattice ECP5 OOC PPA benchmark `tools/ppa_report.py` (`LFE5U-85F-6BG756C`, registered harness, including `1024×32b` `fifo` LUT RAM vs `cc_ram_fifo` **2 × `DP16KD`** BRAM comparison).
+- Minimal `cocotb` 2.x example under `examples/cocotb/` (`test_pulse_stretcher.py`, Verilator backend).
+
+### Fixed
+
+- Verilator 5.032 CI failures: `debouncer_tb` (`g_DEBOUNCE_RATIO(10)`), `loopback_8b10b_tb` (`SIDEEFFECT` temp index), and `cc_ram_fifo_tb` (deterministic overlap window for `bin3`).
+
+### Changed
+
+- Bumped package version to `0.2.1` in `Bender.yml` and `colibri.core`.
+
 ## [0.2.0] - 2026-12-24
 
 Sync with upstream CERN colibri commit [`9bbe453`](https://gitlab.com/colibri-cern/colibri/-/commit/9bbe4538f2e6562212690cea3fa73ddb61c6adaa) (Release `2026.10` plus `pulse_stretcher` and FV updates).

@@ -26,6 +26,8 @@ DEFAULT_MODULES = [
     ("arbiter", "g_NUM_INPUTS=4", []),
     ("crc", "defaults", []),
     ("fifo", "g_NUM_WORDS=4, 8b", []),
+    ("fifo", "1024x32b (LUT RAM)", ["-G", "g_NUM_WORDS=1024", "-G", "g_INPUT_WIDTH=32", "-G", "g_OUTPUT_WIDTH=32"]),
+    ("cc_ram_fifo", "1024x32b (BRAM)", ["-G", "g_NUM_WORDS=1024", "-G", "g_INPUT_WIDTH=32", "-G", "g_OUTPUT_WIDTH=32"]),
     ("cc_fifo", "defaults", []),
     ("packetizer", "defaults", []),
     ("interleaver", "3x32b, REG=0", ["-G", "g_REGISTER_DATAPATH=0"]),
