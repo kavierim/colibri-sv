@@ -200,7 +200,7 @@ CERN-OHL-W-2.0. The text is [`LICENSES/CERN-OHL-W-2.0.txt`](LICENSES/CERN-OHL-W-
 
 ## Documentation
 
-Canonical module and package documentation is under [`docs/`](docs/index.md). Coding agents should start from [`AGENTS.md`](AGENTS.md).
+Canonical module and package documentation is published at **[kavierim.github.io/colibri-sv](https://kavierim.github.io/colibri-sv/)** (built from [`docs/`](docs/index.md); [`llms.txt`](https://kavierim.github.io/colibri-sv/llms.txt)). Coding agents should start from [`AGENTS.md`](AGENTS.md).
 
 - [Bundle index](docs/index.md)
 - [Playbooks](docs/playbooks/index.md)

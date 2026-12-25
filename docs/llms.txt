@@ -1,0 +1,24 @@
+# colibri-sv
+
+> Unofficial SystemVerilog RTL port of the CERN [colibri](https://gitlab.com/colibri-cern/colibri) VHDL-2008 library (pinned to commit `9bbe453`, release `v0.2.1`, CERN-OHL-W-2.0). Targets free EDA flows: Verilator 5, Yosys `read_slang`, SymbiYosys (`sby`), `nextpnr-ecp5`, and `cocotb`.
+
+## Key facts
+- Repository: https://github.com/kavierim/colibri-sv
+- Docs site: https://kavierim.github.io/colibri-sv/
+- Latest release: https://github.com/kavierim/colibri-sv/releases/tag/v0.2.1
+- Manifests: `colibri.f` (111 RTL files), `Bender.yml` (`0.2.1`), `colibri.core` (`kavierim:colibri:sv:0.2.1`)
+- Verification: Verilator 5 (99/99 testbenches, CI on Verilator 5.032), Yosys ASIC smoke (99/99), SymbiYosys formal (`prove` + `cover`, 4/4), Python models (`model/`, 21 pytest), `cocotb` 2.x example (`examples/cocotb/`)
+- ECP5 OOC PPA highlights (`LFE5U-85F-6BG756C`): `pulse_stretcher` 629.3 MHz, `arbiter` 207.9 MHz, `deinterleaver` 232.6 MHz, `packet_demux` 190.9 MHz, `cc_ram_fifo` 1024x32b (224 LUT4, 2 DP16KD, 86.9 MHz) vs `fifo` 1024x32b (2353 LUT4, 0 DP16KD, 69.6 MHz)
+
+## Documentation
+- [Documentation home](https://kavierim.github.io/colibri-sv/)
+- [Modules by domain](https://kavierim.github.io/colibri-sv/modules/)
+- [Packages](https://kavierim.github.io/colibri-sv/packages/)
+- [Getting started](https://kavierim.github.io/colibri-sv/playbooks/getting-started/)
+- [Package managers](https://kavierim.github.io/colibri-sv/playbooks/package-managers/)
+- [Simulation](https://kavierim.github.io/colibri-sv/playbooks/simulation/)
+- [ASIC synthesis smoke](https://kavierim.github.io/colibri-sv/playbooks/asic-synth/)
+- [ECP5 PPA benchmarks](https://kavierim.github.io/colibri-sv/playbooks/ppa/)
+- [Formal verification (SymbiYosys)](https://kavierim.github.io/colibri-sv/playbooks/formal/)
+- [Behavioral models](https://kavierim.github.io/colibri-sv/playbooks/model/)
+- [SysML v2 workflow](https://kavierim.github.io/colibri-sv/playbooks/sysml/)

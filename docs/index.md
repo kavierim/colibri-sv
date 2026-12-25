@@ -13,6 +13,9 @@ Canonical module and package documentation for the Verilator-oriented SystemVeri
 - [SysML v2](playbooks/sysml.md)
 - [Behavioral models](playbooks/model.md)
 - [ASIC synthesis smoke](playbooks/asic-synth.md)
+- [ECP5 PPA benchmarks](playbooks/ppa.md)
+- [Formal verification (SymbiYosys)](playbooks/formal.md)
+- [LLM index (`llms.txt`)](llms.txt)
 
 ## Reference
 

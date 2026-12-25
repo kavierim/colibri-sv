@@ -1,0 +1,57 @@
+# SPDX-FileCopyrightText: 2026 Kari Vierimaa, Kempele, Finland
+#
+# Ancillary repository file (not Covered Source). RTL is under CERN-OHL-W; see NOTICE.
+
+site_name: colibri-sv
+site_url: https://kavierim.github.io/colibri-sv/
+site_description: >-
+  Unofficial SystemVerilog port of CERN colibri (9bbe453): Avalon-ST and AXI-Stream
+  packet RTL, Verilator 5 regression, Yosys ASIC smoke, SymbiYosys formal proofs,
+  Lattice ECP5 PPA benchmarks, cocotb example, and SysML v2 models.
+repo_url: https://github.com/kavierim/colibri-sv
+repo_name: kavierim/colibri-sv
+
+theme:
+  name: material
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: teal
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: indigo
+      accent: teal
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+    - search.suggest
+    - search.highlight
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+# Warn only; existing docs/ pages contain a few relative links to repo-root RTL files.
+validation:
+  nav:
+    omitted_files: info
+  links:
+    not_found: info
+    unrecognized_links: info
